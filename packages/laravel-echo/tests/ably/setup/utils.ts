@@ -90,12 +90,14 @@ export const createAblyLogTail = (limit = ABLY_LOG_TAIL_LINES) => {
 export type PresenceWatch = {
     lastAttachResumed: () => boolean | undefined;
     errors: () => unknown[];
+    actions: () => string[];
 };
 
 /**
- * Records, for the diagnostic of a timed-out presence wait, the `resumed` flag of the channel's last attach and the
- * errors reported to the channel's error() listeners (the presence enter's and subscribe's failures; the last 5). It
- * only observes: nothing fails on them.
+ * Records, for the diagnostic of a timed-out presence wait, the `resumed` flag of the channel's last attach, the
+ * errors reported to the channel's error() listeners (the presence enter's and subscribe's failures; the last 5) and
+ * the last 10 presence messages the client received (`action clientId`, including the `present` ones of a sync). It
+ * only observes: nothing fails on them. Call it right after join(), as the hooks call here()/joining().
  */
 export const watchPresence = (presenceChannel: {
     channel: AblyRealtimeChannel;
@@ -112,11 +114,46 @@ export const watchPresence = (presenceChannel: {
             errors.shift();
         }
     });
+    const actions: string[] = [];
+    presenceChannel.channel.presence
+        .subscribe((message) => {
+            actions.push(`${message.action} ${message.clientId}`);
+            if (actions.length > 10) {
+                actions.shift();
+            }
+        })
+        .catch(() => undefined); // an attach failure is reported by the channel state and error() above
     return {
         lastAttachResumed: () => lastAttachResumed,
         errors: () => [...errors],
+        actions: () => [...actions],
     };
 };
+
+/**
+ * Resolves once the channel's presence set, after the sync, contains `clientId`; it re-checks on every presence
+ * message. Call it once the channel is attached (get() would otherwise attach it outside Echo's authorization).
+ */
+export const presenceMember = (
+    channel: AblyRealtimeChannel,
+    clientId: string,
+) =>
+    new Promise<void>((resolve, reject) => {
+        let done = false;
+        const check = async () => {
+            const members = await channel.presence.get(); // waits for the sync
+            if (!done && members.some((m) => m.clientId === clientId)) {
+                done = true;
+                channel.presence.unsubscribe(onMessage);
+                resolve();
+            }
+        };
+        const onMessage = () => {
+            check().catch(reject);
+        };
+        channel.presence.subscribe(onMessage).catch(reject);
+        check().catch(reject);
+    });
 
 /** Presence state for the diagnostic: members seen locally (no attach or sync wait, at most 250 ms). */
 const describePresence = async (channel: AblyRealtimeChannel) => {
@@ -195,6 +232,12 @@ export const waitWithDiagnostics = <T>(
             const errors = details.errors();
             parts.push(
                 `channel errors ${errors.length ? errors.map(describeError).join(" | ") : "none"}`,
+            );
+        }
+        if (details?.actions) {
+            const actions = details.actions();
+            parts.push(
+                `presence messages received ${actions.length ? actions.join(", ") : "none"}`,
             );
         }
         if (details?.logTail) {
