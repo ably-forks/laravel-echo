@@ -4,6 +4,16 @@ packages:
 auditConfig:
   ignoreGhsas:
     - GHSA-hp3w-g68c-fv3c
+    # webpack 5.83.1 is a test-only devDependency of @ably/laravel-echo (tests/bundles/webpack.test.ts) and is never
+    # shipped. It bundles only our own local dist in-process, so these advisories don't apply:
+    # webpack < 5.94.0, DOM clobbering in the AutoPublicPathRuntimeModule runtime: the test's bundle is only
+    # evaluated in a Node vm without a DOM and then deleted; it is never served to a browser.
+    - GHSA-4vvj-4cpr-p986
+    # webpack 5.49.0 to 5.104.0, buildHttp allowedUris bypass via URL userinfo: the test doesn't enable
+    # experiments.buildHttp and fetches no remote modules.
+    - GHSA-8fgc-7cc6-rx7x
+    # webpack 5.49.0 to 5.103.x, buildHttp HttpUriPlugin allowedUris bypass via redirects: the same, buildHttp is off.
+    - GHSA-38r7-794h-5758
 
 autoInstallPeers: false
 catalog:
