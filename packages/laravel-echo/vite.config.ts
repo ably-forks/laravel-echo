@@ -44,7 +44,6 @@ const config: UserConfig = (() => {
     const common: Partial<UserConfig["build"]> = {
         outDir: resolve(import.meta.dirname, "dist"),
         sourcemap: true,
-        minify: true,
         target: "es2022",
     };
 
@@ -61,6 +60,7 @@ const config: UserConfig = (() => {
                 },
                 rollupOptions: { external: optionalPeers, output: { globals } },
                 ...common,
+                minify: true,
                 emptyOutDir: false,
             },
         };
@@ -83,6 +83,11 @@ const config: UserConfig = (() => {
             },
             emptyOutDir: true,
             ...common,
+            // fork: unminified, as in Echo 1.x; the app's bundler minifies. Minified, the namespace import of
+            // @ably/pubsub-device and two named class expressions all got the same name, and older webpack 5
+            // (5.75.0, as in Laravel Mix 6 apps) resolved the class-scoped name as the import, so the app's build
+            // failed (tests/bundles/webpack.test.ts). The IIFE stays minified.
+            minify: false,
         },
         test: {
             globals: true,
