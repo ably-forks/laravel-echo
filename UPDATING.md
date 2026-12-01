@@ -88,7 +88,7 @@ An Ably connection cannot change its client ID. When the identity of your user c
 
 - **What Echo does:** the next time your page subscribes to a private or presence channel that its current token does not cover, or Ably renews the connection token, Echo gets a token for the new user. Echo then reconnects once with it and subscribes to your existing channels again.
 - **What your app sees:** channels that the new user may use work without any `error()` call. Each channel that the new user may not use reports one 403 to `error()`. The short "mismatched clientId" error (40102) that comes with the switch is not passed to `error()` (see [`error()` after a switch](#error-after-a-switch)).
-- **What your app should do:** nothing, unless the switch must happen right away. A channel that the current token already covers (an already subscribed one, or one the old user was authorized for) does not trigger a token request, so Echo does not switch for it. To switch immediately, call `Echo.connect()` and subscribe to your channels again. If the login regenerated the CSRF token, refresh it first (see [CSRF tokens](#csrf-tokens-and-419-errors)).
+- **What your app should do:** nothing, unless the switch must happen right away. A channel that the current token already covers (an already subscribed one, or one the old user was authorized for) does not trigger a token request, so Echo does not switch for it. To switch immediately, call `Echo.connect()` and subscribe to your channels again. If your auth route runs CSRF middleware and the login regenerated the CSRF token, refresh it first (see [CSRF tokens](#csrf-tokens-and-419-errors)).
 
 #### Switching users
 
@@ -116,9 +116,13 @@ On an MAU-billed Ably account, a switch to no client ID is rejected with 40161. 
 
 #### CSRF tokens and 419 errors
 
-Login regenerates the CSRF token, and so does the standard logout (session invalidate and `regenerateToken()`). An outdated CSRF token makes the auth request fail with 419. Echo copies the CSRF header once, when it is created (`setOptions`), and every token request reuses it. So after a login or logout that regenerated the CSRF token (the default in Laravel), refresh it before `Echo.connect()`.
+Login regenerates the CSRF token, and so does the standard logout (session invalidate and `regenerateToken()`).
 
-A tab that does not call `Echo.connect()` keeps its old CSRF header. It can get a 419 at its next token renewal. Refresh the CSRF token and call `Echo.connect()`, or reload the page.
+With Laravel's default broadcasting routes (`Broadcast::routes()`, or `withRouting(channels:)` in Laravel 11 and later), an outdated CSRF token does not matter for Echo's token requests. Laravel 8.16 and later register that route without the CSRF middleware (`VerifyCsrfToken`, renamed `PreventRequestForgery` in Laravel 13). Laravel 6 and 7 (and Laravel 8 before 8.16) do not, so there the route returns 419 for an outdated token.
+
+If your auth route runs CSRF middleware, an outdated CSRF token makes the auth request fail with 419. This happens when you register the route yourself, or put it in a group with CSRF protection (for example Sanctum's stateful `api` group, for requests from your stateful domains). Echo copies the CSRF header once, when it is created (`setOptions`), and every token request reuses it. So in that case, after a login or logout that regenerated the CSRF token (the default in Laravel), refresh it before `Echo.connect()`.
+
+A tab that does not call `Echo.connect()` keeps its old CSRF header. If your auth route runs CSRF middleware, it can get a 419 at its next token renewal. Refresh the CSRF token and call `Echo.connect()`, or reload the page.
 
 Echo reads the CSRF token from `window.Laravel.csrfToken` first, then the `csrfToken` option, then the `<meta name="csrf-token">` tag. The first one that is set wins. Refresh that one, or remove a stale one that has higher priority.
 
@@ -137,7 +141,7 @@ What `error()` receives:
 - After a logout, `error()` receives one 403 per private or presence channel.
 - On MAU-billed accounts without guest client IDs, a switch to no client ID fails with 40161 (see [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts)).
 
-The token request must succeed for a tab to switch. A tab that keeps its old CSRF header gets a 419 and does not switch until its CSRF token is refreshed and `Echo.connect()` is called (see [CSRF tokens](#csrf-tokens-and-419-errors)). Echo does not switch a client you pass as `options.client` (see above).
+The token request must succeed for a tab to switch. If your auth route runs CSRF middleware, a tab that keeps its old CSRF header gets a 419 and does not switch until its CSRF token is refreshed and `Echo.connect()` is called (see [CSRF tokens](#csrf-tokens-and-419-errors)). Echo does not switch a client you pass as `options.client` (see above).
 
 To switch every tab at once, tell the other tabs to call `Echo.connect()`, for example with a [`BroadcastChannel`](https://developer.mozilla.org/docs/Web/API/BroadcastChannel):
 
@@ -145,7 +149,7 @@ To switch every tab at once, tell the other tabs to call `Echo.connect()`, for e
 const authTabs = new BroadcastChannel('auth');
 
 function reconnect() {
-    // the receiving tab must install the fresh CSRF token first (or reload): Echo cannot fetch one for it
+    // if your auth route runs CSRF middleware, the receiving tab must install the fresh CSRF token first (or reload): Echo cannot fetch one for it
     window.Echo.connect();
     // then subscribe to your channels again
 }
@@ -174,7 +178,7 @@ Error codes you may meet around a switch:
 | 40167 | A server-side Ably client's token lacks what a MAU-billed account requires of server clients. | Fix token issuing on your server; it is not a browser issue. |
 | 40168 | An incompatible or older Ably SDK build connected. | Use `@ably/laravel-echo` 1.1 or later and remove any global `ably` package. Make sure no other Ably SDK creates the connection. |
 | 403 (40300) | Your broadcaster denied the channel for this identity. | Nothing, if the denial is expected. |
-| 419 | The CSRF token is outdated (the auth request failed). | Refresh the CSRF token, then call `Echo.connect()`. |
+| 419 | The auth route runs CSRF middleware and the CSRF token is outdated (the auth request failed). Laravel's default broadcasting routes (8.16 and later) do not run it. | Refresh the CSRF token, then call `Echo.connect()`. |
 
 ### Guest users on MAU-billed Ably accounts
 
