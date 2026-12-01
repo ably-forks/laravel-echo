@@ -132,6 +132,8 @@ With Ably, the status comes from Ably's connection state, mapped as in [`@ably/l
 
 `useConnectionStatus` and `useSocketId` subscribe through `echo().onConnectionChange()` when the component mounts, so they keep working after `echo().connect()`. As upstream, they use the Echo instance of the component's setup, also if you call `configureEcho()` again later.
 
+**Logout.** As upstream, there is nothing to call on logout. The composables leave their channels when their component unmounts. So a logout that navigates away from the components that hold them (the Laravel starter kits redirect to `/`, which has no app layout) unsubscribes the old user and ends their presence at once. Composables in components that stay mounted keep the old user's access until the next token renewal; Echo then switches the connection to a guest and they keep working. Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while components that use the composables are mounted: those composables stop receiving events, and they do not subscribe again until every component that uses the channel has unmounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
+
 ### `useSocketId`
 
 `useSocketId` returns a ref to the socket ID that Echo sends as the `X-Socket-Id` header. It is `undefined` until the connection is up, and updates when it changes:

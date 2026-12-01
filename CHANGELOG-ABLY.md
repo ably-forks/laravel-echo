@@ -14,6 +14,7 @@ Please refer to [UPDATING.md](UPDATING.md#1x--200) for the full details, includi
 2. **Install the new version:** run `npm install @ably/laravel-echo@^2`. Use Node.js 22 or later to install and build, and a bundler that understands ES2022 syntax.
 3. **Remove the MAU option from your server config:** laravel-broadcaster 2.x always issues guest client IDs.
 4. **Check the [breaking changes](UPDATING.md#breaking-changes)**, in particular if you use TypeScript, a custom connector, `socketId()`, deep imports, or the `pusher`, `reverb` or `socket.io` broadcasters.
+5. **Logout without a page reload:** call nothing. Like upstream Echo with Pusher or Reverb, Echo does nothing on logout, and switches the same connection to a guest at the next token renewal. This replaces the 1.1 advice to call `Echo.connect()` or `Echo.disconnect()`, which you can remove. See [Logout without a page reload](UPDATING.md#logout-without-a-page-reload).
 
 ### New
 

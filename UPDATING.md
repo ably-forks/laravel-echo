@@ -54,7 +54,7 @@ Echo's own options with the `ably` broadcaster. Every other option is passed to 
 | `namespace` | `string \| false` | `"App.Events"` | Prefix of event names; `false` for none. |
 | `requestTokenFn` | `(channelName: string \| null, existingToken: string \| null) => Promise<{ token: string; info?: unknown }>` | none | Replaces the request to `authEndpoint`. See [`requestTokenFn`](#requesttokenfn). |
 | `client` | `PubSubClient` | none | Your own Ably client, used as is: Echo does not switch its identity. |
-| `token` | `string` | none | An initial token (JWT), used before the first token request. Every new client created by `echo.connect()` gets it again: after a login or logout, pass a fresh token or omit it. |
+| `token` | `string` | none | An initial token (JWT), used before the first token request. Every new client created by `echo.connect()` gets it again: after a login or logout, pass a fresh token or omit it. `echo.connect()` releases the channels and is not for use while the React, Vue or Svelte hooks are mounted. |
 | `autoConnect` | `boolean` | `true` | An Ably client option. With `false`, the connection waits for `echo.connector.ably.connect()`, and `connectionStatus()` is `"disconnected"` until then. |
 | `endpoint` | `string` | not set (Ably's default) | Ably's endpoint. `environment`, `realtimeHost` and `restHost` are mapped to it, with a warning. |
 | `httpRequestTimeout` | `number` (ms) | `10000` | Also applies to the request to `authEndpoint`. |
@@ -152,7 +152,7 @@ Publish order: Echo 1.1 must be published before, or together with, [laravel-bro
 | `environment`, `realtimeHost`, `restHost` options | `endpoint` (the old keys are mapped to it with a warning) |
 | `echo.connector.ably` is an `ably` `Realtime` client | a `@ably/pubsub-device` `PubSubClient` with promise-based APIs |
 | Node.js >= 10 (`engines`) | Node.js >= 22 to install and build |
-| after logout: create a new Echo instance | `Echo.connect()` or a new Echo instance |
+| after logout: create a new Echo instance | nothing: like upstream Echo, Echo does nothing on logout and switches to a guest at the next token renewal (see [Logout without a page reload](#logout-without-a-page-reload)) |
 
 ### Example
 
@@ -204,7 +204,7 @@ An app that passes its 1.0.x options needs no new option: every option added in 
 | `namespace` | `'App.Events'` | Prefix of event names. |
 | `requestTokenFn` | none | Replaces the request to `authEndpoint`. Each call is bounded to 30 s. Do not wrap it in try/catch: Echo handles its exceptions. |
 | `client` | none | Your own client, used as is (see above). |
-| `token` | none | An initial token, used before the first token request. It is not stripped from the client options, so every new client created by `Echo.connect()` gets it again (as in 1.0.x): after a login or logout, pass a fresh token or omit it. |
+| `token` | none | An initial token, used before the first token request. It is not stripped from the client options, so every new client created by `Echo.connect()` gets it again (as in 1.0.x): after a login or logout, pass a fresh token or omit it. `Echo.connect()` releases the channels and is not for use while the React, Vue or Svelte hooks are mounted. |
 | `endpoint` | not set (ably-js default) | New in 1.1 (`@ably/pubsub-device` v3), replaces `environment`, `realtimeHost` and `restHost`. |
 | `httpRequestTimeout` | `10000` ms | Also applies to the request to `authEndpoint` since 1.1. |
 | `withoutInterceptors` | `false` | Set `true` to skip the `X-Socket-Id` request interceptors. |
@@ -219,7 +219,7 @@ An Ably connection cannot change its client ID. When the identity of your user c
 
 - **What Echo does:** the next time your page subscribes to a private or presence channel that its current token does not cover, or Ably renews the connection token, Echo gets a token for the new user. Echo then reconnects once with it and subscribes to your existing channels again.
 - **What your app sees:** channels that the new user may use work without any `error()` call. Each channel that the new user may not use reports one 403 to `error()`. The short "mismatched clientId" error (40102) that comes with the switch is not passed to `error()` (see [`error()` after a switch](#error-after-a-switch)).
-- **What your app should do:** nothing, unless the switch must happen right away. A channel that the current token already covers (an already subscribed one, or one the old user was authorized for) does not trigger a token request, so Echo does not switch for it. To switch immediately, call `Echo.connect()` and subscribe to your channels again. If the login regenerated the CSRF token, refresh it first (see [CSRF tokens](#csrf-tokens-and-419-errors)).
+- **What your app should do:** nothing. A channel that the current token already covers (an already subscribed one, or one the old user was authorized for) does not trigger a token request, so Echo does not switch for it before the token is renewed. If your auth route runs CSRF middleware, see [CSRF tokens](#csrf-tokens-and-419-errors).
 
 #### Switching users
 
@@ -227,15 +227,20 @@ When one user logs out and another logs in on the same page, Echo handles it lik
 
 #### Logout without a page reload
 
+Like upstream Echo with Pusher or Reverb, Echo does nothing on logout. There is nothing to call.
+
 - **What Echo does:** nothing on its own. The connection keeps the old user's identity and channel permissions until the next token request. That request happens in one of two cases:
   - Ably renews the connection token shortly before it expires. laravel-broadcaster's default token lifetime is 8 hours.
   - Your app subscribes to a new private or presence channel that the cached token does not cover. The server answers a guest with a 403, and the connection does not switch.
 
   Channels that are already subscribed never trigger a token request.
-- **Why this matters:** after a logout without a page reload, the page keeps the old user's identity and its access to the private and presence channels it is already subscribed to. This lasts until the current token expires (up to `token_expiry` in laravel-broadcaster, 8 hours by default).
-- **What your app should do:** call `Echo.connect()` (then subscribe to your channels again), or `Echo.disconnect()`, as part of logout. Both close the connection immediately (`Echo.connect()` closes the client Echo created, not an `options.client`), so the old token is no longer used. If you create a new Echo instance instead, call `disconnect()` on the old one first, so its connection closes too. With `Echo.connect()`, Echo then connects as a guest and your broadcaster denies private and presence channels, as for any guest. A shorter token lifetime in laravel-broadcaster (`ABLY_TOKEN_EXPIRY`) shortens this window, at the cost of more token requests; see the [laravel-broadcaster UPDATING.md](https://github.com/ably/laravel-broadcaster/blob/HEAD/UPDATING.md#logout-without-a-page-reload).
-- **If your app does nothing:** at the next token renewal, Echo notices the new identity (a guest ID, or no client ID) and reconnects once with it. Public channels keep working without any `error()` call. Each private and presence channel reports one 403 to `error()`, because the new identity may not use them. The brief `failed` state (40102) during the reconnect is hidden from `error()`. A new private or presence subscription that needs a token request gets a 403 and does not switch the connection; one that the old token still covers attaches without a request until that token expires.
-- **Exceptions:** `Echo.connect()` connects as a guest unless a signed-in `token` option is still set (see the `token` option above). `Echo.connect()` does not close a client you passed as `options.client`: see below.
+- **The window:** after a logout without a page reload, the page keeps the old user's access to the private and presence channels it is already subscribed to, and the old user stays a member of the presence channels it joined. This lasts until the next token renewal, which is at most `token_expiry` in laravel-broadcaster (8 hours by default).
+- **What happens then:** at the next renewal, Echo notices the new identity (a guest ID, or no client ID) and switches the same connection to it. Your hooks and listeners keep working, including the React, Vue and Svelte hooks. Public channels keep working without any `error()` call. Each private and presence channel reports one 403 to `error()`, because the new identity may not use them. The brief `failed` state (40102) during the reconnect is hidden from `error()`. A new private or presence subscription that needs a token request gets a 403 and does not switch the connection; one that the old token still covers attaches without a request until that token expires.
+- **Compared with Pusher and Reverb:** there, an already subscribed channel stays authorized for as long as the socket stays open, because the channel signature never expires, and it ends only when the socket reconnects. Here the window is bounded by `token_expiry`.
+- **A shorter window:** set a shorter token lifetime in laravel-broadcaster (`ABLY_TOKEN_EXPIRY`, for example `3600`). It shortens the window at the cost of more token requests; see the [laravel-broadcaster UPDATING.md](https://github.com/ably/laravel-broadcaster/blob/HEAD/UPDATING.md#logout-without-a-page-reload).
+- **Revoking the token at logout:** Echo and laravel-broadcaster don't do this. An opt-in proposal is tracked at https://github.com/ably-forks/laravel-echo/issues/82.
+- **To end this page's subscriptions and presence at once:** call `Echo.leaveAllChannels()` as part of logout. It doesn't revoke the token and doesn't affect other open tabs. With the React, Vue or Svelte hooks, don't call it while hooks are mounted: those hooks stop receiving events and are not subscribed again until every hook that uses the channel has unmounted. Usually you don't need it with the hooks: they leave their channels when their component unmounts, so a logout that navigates away from them already unsubscribes the old user.
+- **`Echo.connect()` is not a logout call:** it replaces the connection and releases the channels of this page, so you would have to subscribe to them again, and the React, Vue and Svelte hooks are not moved to the new connection (they stop receiving until every hook that uses the channel has unmounted). Don't call it while hooks are mounted. It connects as a guest unless a signed-in `token` option is still set (see the `token` option above), and it does not close a client you passed as `options.client`: see below.
 
 #### If you pass your own Ably client
 
@@ -243,15 +248,15 @@ If you pass your own Ably client (`options.client`), Echo uses it as it is and l
 
 #### MAU-billed accounts
 
-On an MAU-billed Ably account, a switch to no client ID is rejected with 40161. The connection stays `failed` and does not retry, and Echo logs a console hint once. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in laravel-broadcaster). Without them, `Echo.connect()` after a logout fails with 40161 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
+On an MAU-billed Ably account, a switch to no client ID is rejected with 40161. The connection stays `failed` and does not retry, and Echo logs a console hint once. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in laravel-broadcaster). Without them, the switch to a guest after a logout fails with 40161 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
 
 #### CSRF tokens and 419 errors
 
-Login regenerates the CSRF token, and so does the standard logout (session invalidate and `regenerateToken()`). An outdated CSRF token makes the auth request fail with 419. Echo copies the CSRF header once, when it is created (`setOptions`), and every token request reuses it. So after a login or logout that regenerated the CSRF token (the default in Laravel), refresh it before `Echo.connect()`.
+With Laravel's default broadcasting routes (`Broadcast::routes()`, which `withRouting(channels: …)` and `withBroadcasting()` call for you in Laravel 11 and later), the auth route `/broadcasting/auth` runs without CSRF middleware in Laravel 8.16 and later (on Laravel 8.0 to 8.15 it still runs it, so an outdated token there gives 419). So an outdated CSRF token, for example after a login or logout regenerated it, does not make Echo's token requests fail with 419.
 
-A tab that does not call `Echo.connect()` keeps its old CSRF header. It can get a 419 at its next token renewal. Refresh the CSRF token and call `Echo.connect()`, or reload the page.
+A 419 happens only if your app's auth route runs CSRF middleware, for example a custom auth endpoint or a route in a group that checks CSRF. Then Echo sends the CSRF token it copied when it created its connector (once, in `setOptions`), and every token request reuses it. Refresh the CSRF token before you create Echo, or reload the page. A tab that keeps its old CSRF header gets a 419 at its next token renewal and does not switch.
 
-Echo reads the CSRF token from `window.Laravel.csrfToken` first, then the `csrfToken` option, then the `<meta name="csrf-token">` tag. The first one that is set wins. Refresh that one, or remove a stale one that has higher priority.
+Echo reads the CSRF token from `window.Laravel.csrfToken` first, then the `csrfToken` option, then the `<meta name="csrf-token">` tag. The first one that is set wins. Refresh that one, or remove a stale one that has higher priority. Apps without a CSRF meta tag, such as Laravel's Inertia starter kits, send no CSRF header from Echo.
 
 ### Logout or login in another tab
 
@@ -268,25 +273,9 @@ What `error()` receives:
 - After a logout, `error()` receives one 403 per private or presence channel.
 - On MAU-billed accounts without guest client IDs, a switch to no client ID fails with 40161 (see [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts)).
 
-The token request must succeed for a tab to switch. A tab that keeps its old CSRF header gets a 419 and does not switch until its CSRF token is refreshed and `Echo.connect()` is called (see [CSRF tokens](#csrf-tokens-and-419-errors)). Echo does not switch a client you pass as `options.client` (see above).
+The token request must succeed for a tab to switch. If your auth route runs CSRF middleware, a tab that keeps an outdated CSRF header gets a 419 and does not switch until its CSRF token is refreshed and Echo is created again, or the page is reloaded (see [CSRF tokens](#csrf-tokens-and-419-errors)). Echo does not switch a client you pass as `options.client` (see above).
 
-To switch every tab at once, tell the other tabs to call `Echo.connect()`, for example with a [`BroadcastChannel`](https://developer.mozilla.org/docs/Web/API/BroadcastChannel):
-
-```js
-const authTabs = new BroadcastChannel('auth');
-
-function reconnect() {
-    // the receiving tab must install the fresh CSRF token first (or reload): Echo cannot fetch one for it
-    window.Echo.connect();
-    // then subscribe to your channels again
-}
-
-authTabs.onmessage = reconnect;
-
-// in the tab that logged in or out, once the request has succeeded:
-authTabs.postMessage('identity-changed');
-reconnect(); // a BroadcastChannel object does not receive its own messages
-```
+Echo has no call that switches every tab at once: each tab follows at its next token renewal, or when you reload it.
 
 ### `error()` after a switch
 
@@ -305,7 +294,7 @@ Error codes you may meet around a switch:
 | 40167 | A server-side Ably client's token lacks what a MAU-billed account requires of server clients. | Fix token issuing on your server; it is not a browser issue. |
 | 40168 | An incompatible or older Ably SDK build connected. | Use `@ably/laravel-echo` 1.1 or later and remove any global `ably` package. Make sure no other Ably SDK creates the connection. |
 | 403 (40300) | Your broadcaster denied the channel for this identity. | Nothing, if the denial is expected. |
-| 419 | The CSRF token is outdated (the auth request failed). | Refresh the CSRF token, then call `Echo.connect()`. |
+| 419 | The auth route runs CSRF middleware and the CSRF token that Echo sent is outdated. Laravel's default broadcasting routes do not check it. | Refresh the CSRF token before you create Echo, or reload the page (see [CSRF tokens](#csrf-tokens-and-419-errors)). |
 
 ### Guest users on MAU-billed Ably accounts
 
@@ -329,7 +318,7 @@ With `ABLY_MAU_ACCOUNT` off on an MAU-billed account, guests fail with 40161 and
 
 ### Known limitations
 
-- A logout or login in another tab reaches this tab at its next connection token renewal at the latest. That can take up to `token_expiry` (8 hours by default). After a login, the tab can switch earlier if it subscribes to a private or presence channel that its token does not cover. Call `Echo.connect()` in every tab to switch at once.
+- A logout or login in another tab reaches this tab at its next connection token renewal at the latest. That can take up to `token_expiry` (8 hours by default). After a login, the tab can switch earlier if it subscribes to a private or presence channel that its token does not cover. Reload the tab to switch at once.
 - Every client ID switch uses a fresh connection, not a resume, so messages published while the connection switches are not delivered. Apps that need them can use channel `rewind` or history.
 - Access to private and presence channels can be lost briefly when the connection token is renewed after it expired. laravel-broadcaster keeps a token's private and presence channel access only while that token is unexpired. So the renewed token allows only public channels, and private and presence channels fail with 40160. Echo authorizes them again, but messages broadcast in that gap are lost. This is how laravel-broadcaster behaves (see [laravel-broadcaster issue 55](https://github.com/ably/laravel-broadcaster/issues/55)).
 
