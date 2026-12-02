@@ -1,7 +1,6 @@
 import { vi, describe, test, expect } from "vite-plus/test";
 /**
- * Channel-listener and pre-attach authorization edge cases (review T13–T17, P1). Fake ably, no network.
- * Each test name carries the review finding ID.
+ * Channel-listener and pre-attach authorization edge cases. Fake ably, no network.
  */
 import {
     AblyChannel,
@@ -69,7 +68,7 @@ const publicChannel = () => {
     return { echoChannel, fake, deliver };
 };
 
-describe("T13: stopListening / stopListeningToAll must only remove what was registered (Pusher parity)", () => {
+describe("stopListening / stopListeningToAll must only remove what was registered (Pusher parity)", () => {
     test("T13a stopListening(event, cbNeverRegistered) leaves other listeners of that event alone", () => {
         const { echoChannel, deliver } = publicChannel();
         const a1 = vi.fn();
@@ -145,8 +144,8 @@ describe("T13: stopListening / stopListeningToAll must only remove what was regi
     });
 });
 
-describe("T14: listenToAll with namespace: false", () => {
-    test("T14 listenToAll delivers events when the namespace option is false", () => {
+describe("listenToAll with namespace: false", () => {
+    test("listenToAll delivers events when the namespace option is false", () => {
         const ably = makeFakeAbly();
         const echoChannel = new AblyChannel(ably, "public:n", {
             namespace: false,
@@ -155,14 +154,14 @@ describe("T14: listenToAll with namespace: false", () => {
         const cb = vi.fn();
         echoChannel.listenToAll(cb);
         fake.messages.emit("MyEvent", { name: "MyEvent", data: { v: 1 } });
-        expect(fake.messages.listenerErrors).toEqual([]); // before the T14 fix: TypeError: this.options.namespace.replace is not a function
+        expect(fake.messages.listenerErrors).toEqual([]); // before the fix: TypeError: this.options.namespace.replace is not a function
         expect(cb).toHaveBeenCalledTimes(1);
         expect(cb.mock.calls[0][1]).toEqual({ v: 1 });
     });
 });
 
-describe("T15: presence auto-enter on re-attach", () => {
-    test("T15 a RESUMED re-attach does not make Echo enter again (ably RTP17 already re-enters)", async () => {
+describe("presence auto-enter on re-attach", () => {
+    test("a RESUMED re-attach does not make Echo enter again (ably RTP17 already re-enters)", async () => {
         const ably = makeFakeAbly();
         new AblyPresenceChannel(ably, "presence:r", ECHO_OPTIONS, stubAuth);
         const fake = ably.channels.get("presence:r");
@@ -296,7 +295,7 @@ class FakeRealtimeChannel {
     }
 }
 
-describe("T16 / P1-fix review: patched _attach", () => {
+describe("patched _attach", () => {
     const makeClient = (requestTokenFn: RequestTokenFn) => {
         const channels: Record<string, FakeRealtimeChannel> = {};
         const client: any = {
@@ -326,7 +325,7 @@ describe("T16 / P1-fix review: patched _attach", () => {
         return { auth, client, connector, channels };
     };
 
-    test("T16 auth failure while an ably-internal fire-and-forget attach() is queued: no unhandled rejection", async () => {
+    test("auth failure while an ably-internal fire-and-forget attach() is queued: no unhandled rejection", async () => {
         const t = trackUnhandledRejections();
         try {
             const { client } = makeClient(async () => {
@@ -344,7 +343,7 @@ describe("T16 / P1-fix review: patched _attach", () => {
         }
     });
 
-    test("P1 (success path) a queued attach settles after authorization succeeds", async () => {
+    test("(success path) a queued attach settles after authorization succeeds", async () => {
         const { client } = makeClient(async () => ({
             token: makeJwt({ "presence:*": ["*"] }),
         }));
@@ -373,7 +372,7 @@ describe("T16 / P1-fix review: patched _attach", () => {
         expect(cb.mock.calls).toEqual([[null]]);
     });
 
-    test("T17 leaveChannel while the channel is authorizing: the channel is not attached afterwards", async () => {
+    test("leaveChannel while the channel is authorizing: the channel is not attached afterwards", async () => {
         const { auth, client, connector } = makeClient(async () => {
             await wait(50);
             return { token: makeJwt({ "private:*": ["*"] }) };

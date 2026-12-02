@@ -31,12 +31,12 @@ export class AblyPresenceChannel
     ) {
         super(ably, name, options, false);
         if (auth) {
-            // P3: no AblyAuth with options.client, so no 40160 re-authorize
+            // no AblyAuth with options.client, so no 40160 re-authorize
             this.channel.on("failed", auth.onChannelFailed(this));
         }
 
         this.channel.on("attached", (stateChange) => {
-            // T15: on a resumed attach the server kept our membership and ably re-enters it (RTP17); don't enter twice.
+            // on a resumed attach the server kept our membership and ably re-enters it (RTP17); don't enter twice.
             // If the last enter() failed there is no membership to restore, so enter again.
             if (!stateChange?.resumed || this.lastEnterSucceeded === false) {
                 // E4: a failure of this enter() that the channel state change already reported (or that E3 swallowed

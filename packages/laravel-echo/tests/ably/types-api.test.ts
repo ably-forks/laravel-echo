@@ -1,5 +1,5 @@
 /**
- * The native Ably connector on upstream's generic API (Phase 03): the `ably` broadcaster is typed with the Ably
+ * The native Ably connector on upstream's generic API: the `ably` broadcaster is typed with the Ably
  * classes, and the fork-only API decisions keep their behaviour. No network: Ably runs on a fake client.
  */
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
@@ -90,7 +90,7 @@ describe("the ably broadcaster is typed with the Ably classes", () => {
     });
 });
 
-describe("encryptedPrivate() with the ably broadcaster (P-10)", () => {
+describe("encryptedPrivate() with the ably broadcaster", () => {
     test("throws the Ably message, not the generic allow-list one", () => {
         const echo = makeEcho();
 
@@ -116,7 +116,7 @@ describe("encryptedPrivate() with the ably broadcaster (P-10)", () => {
     });
 });
 
-describe("visibility-aware leaveChannel() (P-04)", () => {
+describe("visibility-aware leaveChannel()", () => {
     test("with a visibility, the Ably connector gets its prefixed name", () => {
         const echo = makeEcho();
         const leaveChannel = vi.spyOn(echo.connector, "leaveChannel");
@@ -226,7 +226,7 @@ const nonAbly = (
 ).map((driver) => [driver] as const);
 const visibilities: ChannelVisibility[] = ["public", "private", "presence"];
 
-describe("UC-02: leaveChannel(channel, visibility?) for every connector", () => {
+describe("leaveChannel(channel, visibility?) for every connector", () => {
     test.each([
         ["public", "public:orders"],
         ["private", "private:orders"],
@@ -296,7 +296,7 @@ describe("UC-02: leaveChannel(channel, visibility?) for every connector", () => 
     });
 });
 
-describe("UC-03: connectorChannelName(name, visibility) for every connector", () => {
+describe("connectorChannelName(name, visibility) for every connector", () => {
     test.each(visibilities)(
         "ably: %s -> `${visibility}:${name}`",
         (visibility) => {
@@ -331,7 +331,7 @@ describe("UC-03: connectorChannelName(name, visibility) for every connector", ()
     });
 });
 
-describe("UC-04: encryptedPrivate() keeps upstream's guard for the other connectors", () => {
+describe("encryptedPrivate() keeps upstream's guard for the other connectors", () => {
     test.each([["reverb"], ["pusher"], ["mercure"], ["null"]] as const)(
         "%s: allowed, delegates to connector.encryptedPrivateChannel(name)",
         (driver) => {
@@ -385,7 +385,7 @@ describe("UC-04: encryptedPrivate() keeps upstream's guard for the other connect
     });
 });
 
-describe("UC-05: the new type exports", () => {
+describe("the new type exports", () => {
     test("AblyOptions and ChannelVisibility resolve from the package root with the expected shapes", () => {
         expectTypeOf<ChannelVisibility>().toEqualTypeOf<
             "public" | "private" | "presence"
@@ -543,7 +543,7 @@ describe("UC-05: the new type exports", () => {
         expect(pres.here(cb).joining(cb).leaving(cb)).toBe(pres);
     });
 
-    test("the IIFE global's type has the class and upstream's namespace members (UC-06)", () => {
+    test("the IIFE global's type has the class and upstream's namespace members", () => {
         expectTypeOf<typeof IifeEcho>().toExtend<typeof Echo>();
         expectTypeOf<(typeof IifeEcho)["default"]>().toEqualTypeOf<
             typeof Echo
@@ -554,6 +554,6 @@ describe("UC-05: the new type exports", () => {
         expectTypeOf<(typeof IifeEcho)["Connector"]>().toEqualTypeOf<
             typeof Connector
         >();
-        // runtime: Phase 04's bundles test and notes/p03-uc06-probe.txt (dist/echo.iife.js in a vm)
+        // runtime: the bundles test (dist/echo.iife.js in a vm)
     });
 });

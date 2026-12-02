@@ -104,7 +104,7 @@ export const fromBase64UrlEncoded = (base64: string): string => {
     const base64WithPadding = base64Encoded + padding;
 
     if (isBrowser) {
-        // P8: atob yields bytes (Latin-1 chars); decode them as UTF-8
+        // atob yields bytes (Latin-1 chars); decode them as UTF-8
         return new TextDecoder().decode(
             Uint8Array.from(atob(base64WithPadding), (c) => c.charCodeAt(0)),
         );
@@ -121,7 +121,7 @@ export const fromBase64UrlEncoded = (base64: string): string => {
 export const toBase64UrlEncoded = (text: string): string => {
     let encoded = "";
     if (isBrowser) {
-        // P8: btoa only accepts Latin-1; encode the UTF-8 bytes instead. Build the binary string in chunks: passing
+        // btoa only accepts Latin-1; encode the UTF-8 bytes instead. Build the binary string in chunks: passing
         // every byte as an argument can exceed the engine's argument limit for large inputs.
         const bytes = new TextEncoder().encode(text);
         let binary = "";
@@ -147,7 +147,7 @@ export const fullUrl = (url: string) => {
         typeof window != "undefined" &&
         window?.location?.href
     ) {
-        // P9: resolve against the page URL, like the browser does (keeps the port, handles paths without a leading /)
+        // resolve against the page URL, like the browser does (keeps the port, handles paths without a leading /)
         return new URL(url, window.location.href).href;
     }
     return url;
@@ -284,7 +284,7 @@ export const warnIfAblyGlobalsIgnored = (): void => {
 };
 
 /**
- * Builds an error for Echo's auth path (R6). Uses the resolved library's `ErrorInfo` when available, so `instanceof
+ * Builds an error for Echo's auth path. Uses the resolved library's `ErrorInfo` when available, so `instanceof
  * Ably.ErrorInfo` and `toString()` are consistent in every runtime; falls back to a plain `Error`.
  */
 export const httpError = (
@@ -320,7 +320,7 @@ const deleteHeader = (headers: Record<string, any>, name: string) =>
  *
  * Rejects with an error carrying `statusCode` and `code` if:
  * - the request fails at the network level or does not complete within `timeoutMs` (code 50003 for a timeout, 50000 otherwise);
- * - the response status is not 2xx (`code` is always `statusCode * 100`; body codes are never adopted, see R9);
+ * - the response status is not 2xx (`code` is always `statusCode * 100`; body codes are never adopted);
  * - a 2xx response body is not valid JSON (code 50000).
  *
  * Credentials (cookies) are sent cross-origin only when the headers contain the exact lowercase key `authorization`,

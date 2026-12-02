@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * A component that calls every rune, compiled the way an app's Svelte build compiles it (fork, P-09): the package
+ * A component that calls every rune, compiled the way an app's Svelte build compiles it (fork): the package
  * has no Svelte Vite plugin, so the tests compile it explicitly and import the output from a temporary file.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

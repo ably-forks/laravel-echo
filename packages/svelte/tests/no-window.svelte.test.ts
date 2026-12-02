@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * A client runtime without `window` (fork, P-09): a Web Worker, a custom renderer or Node tests run the runes with
+ * A client runtime without `window` (fork): a Web Worker, a custom renderer or Node tests run the runes with
  * the client runtime's effect context but no `window`. They must subscribe exactly as upstream does; only
  * svelte/server's render() (no effect context) skips the subscription (tests/ssr.test.ts).
  */
@@ -61,7 +61,7 @@ vi.mock("@ably/laravel-echo", () => {
     return { default: Echo };
 });
 
-describe("client runtime without window (P-09)", () => {
+describe("client runtime without window", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;

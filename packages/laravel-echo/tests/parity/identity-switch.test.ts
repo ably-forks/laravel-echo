@@ -844,7 +844,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         expect(connector.channelsReattachedByAuth).toBe(false); // consumed
     });
 
-    test("(a2) a later reconnect after that does not re-attach either (the latch is disarmed)", () => {
+    test("a later reconnect after that does not re-attach either (the latch is disarmed)", () => {
         const { attachCalls, auth, fail, connect, detachAll } = build();
         fail();
         detachAll();
@@ -871,7 +871,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
     });
 
     test.each(["disconnected", "suspended"])(
-        "(b3) a %s after the flag is set clears it: the next connected re-attaches a failed channel",
+        "a %s after the flag is set clears it: the next connected re-attaches a failed channel",
         (state) => {
             const { connector, auth, attachCalls, fail, connect, detachAll } =
                 build();
@@ -893,7 +893,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         const before = ["disconnected", "suspended"].map(
             (e) => (connection.events[e] || []).length,
         );
-        expect(before).toEqual([2, 2]); // the re-attach latch's and the connection status listener (Phase 06)
+        expect(before).toEqual([2, 2]); // the re-attach latch's and the connection status listener
         echo.connect(); // releases the supplied client's listeners and binds them again
         expect(
             ["disconnected", "suspended"].map(
@@ -903,7 +903,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         connector.releaseClient();
     });
 
-    test("(b2) channels that are attached or attaching are not re-attached by the latch after that", () => {
+    test("channels that are attached or attaching are not re-attached by the latch after that", () => {
         const {
             channels,
             connector,

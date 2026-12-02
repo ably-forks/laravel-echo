@@ -90,7 +90,7 @@ export class AblyChannel extends Channel {
         this.subscribedListeners = [];
         this.errorListeners = [];
         this.channel = ably.channels.get(name);
-        (this.channel as PatchedRealtimeChannel).cancelAuthorizedAttach = false; // T17: re-joined before a cancelled authorization finished
+        (this.channel as PatchedRealtimeChannel).cancelAuthorizedAttach = false; // re-joined before a cancelled authorization finished
         this.callbacks = new Map();
 
         if (autoSubscribe) {
@@ -130,7 +130,7 @@ export class AblyChannel extends Channel {
         this.allCallbacks.clear();
         const channel = this.channel as PatchedRealtimeChannel;
         if (channel.authorizing) {
-            // T17: the patched _attach must not attach the channel once the pending authorization completes
+            // the patched _attach must not attach the channel once the pending authorization completes
             channel.cancelAuthorizedAttach = true;
         }
         this.unregisterError();
@@ -172,7 +172,7 @@ export class AblyChannel extends Channel {
             data,
             ...metaData
         }: InboundMessage) => {
-            // T14: `namespace: false` is a supported Echo option (EventFormatter), so don't call .replace on it
+            // `namespace: false` is a supported Echo option (EventFormatter), so don't call .replace on it
             const namespace = this.options.namespace
                 ? String(this.options.namespace).replace(/\./g, "\\")
                 : "";
@@ -200,7 +200,7 @@ export class AblyChannel extends Channel {
     stopListening(event: string, callback?: CallableFunction): this {
         const name = this.eventFormatter.format(event);
         if (callback) {
-            // T13: never call channel.unsubscribe(name, undefined): ably treats it as "remove every listener for name"
+            // never call channel.unsubscribe(name, undefined): ably treats it as "remove every listener for name"
             const wrappers = this.eventCallbacks.get(name)?.get(callback) ?? [];
             wrappers.forEach((wrapper) =>
                 this.channel.unsubscribe(name, wrapper),
@@ -219,7 +219,7 @@ export class AblyChannel extends Channel {
      * Stop listening for all events on the channel instance.
      */
     stopListeningToAll(callback?: CallableFunction): this {
-        // T13: remove only listenToAll() wrappers (PusherChannel: unbind_global), never channel.unsubscribe(undefined)
+        // remove only listenToAll() wrappers (PusherChannel: unbind_global), never channel.unsubscribe(undefined)
         const callbacks = callback ? [callback] : [...this.allCallbacks.keys()];
         callbacks.forEach((cb) => {
             (this.allCallbacks.get(cb) ?? []).forEach((wrapper) =>

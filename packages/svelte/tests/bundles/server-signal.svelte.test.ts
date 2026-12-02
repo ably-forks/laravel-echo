@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The server-render signal in the built package (fork, P-09): run after `pnpm run build`. The runes skip
+ * The server-render signal in the built package (fork): run after `pnpm run build`. The runes skip
  * subscribing only without `window` and without a Svelte effect context (svelte/server's render()); a browser
  * never probes, and a client runtime without `window` subscribes as upstream. Checked against dist/index.js (with
  * the real core and the Svelte client runtime it imports) and against the IIFE.
@@ -25,7 +25,7 @@ const loadEsm = async (): Promise<Built> => {
     )) as Built;
 };
 
-describe("built ESM: server-render signal (P-09)", () => {
+describe("built ESM: server-render signal", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
     });
@@ -78,7 +78,7 @@ describe("built ESM: server-render signal (P-09)", () => {
     });
 });
 
-describe("IIFE: server-render signal (P-09)", () => {
+describe("IIFE: server-render signal", () => {
     const requireFromPackage = createRequire(join(packageDir, "package.json"));
 
     const load = (withWindow: boolean) => {
