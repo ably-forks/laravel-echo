@@ -18,9 +18,12 @@ auditConfig:
 autoInstallPeers: false
 catalog:
   typescript: ^7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
-  vite-plus: 1.4.0
+  vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+  vite-plus: 1.5.1
 overrides:
   vite@*: "catalog:"
-  glob@>=9 <14.0.2: ^14.0.4
-  minimatch@>=7 <11.0.1: ^11.0.5
+  glob@>=9 <14.0.6: 14.0.6
+  minimatch@>=7 <11.0.8: 11.0.8
+  # engine.io-client 6.6.8 (socket.io-client, a devDependency) still pins ws ~8.21.0, below the 8.23.0 fix for
+  # GHSA-37g9-w4hg-h9qr; its next release bumps it to ^8.23.0. ws 8.22 and 8.23 only add options and fix bugs.
+  ws@>=8.0.0 <8.23.0: 8.23.0
