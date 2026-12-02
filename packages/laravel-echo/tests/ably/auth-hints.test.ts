@@ -11,7 +11,7 @@ import {
 import type { MockInstance } from "vite-plus/test";
 /**
  * Once-per-page developer hints on the token request (Phase 08, F-190, F-191):
- * - [provisional: P-08 (a)] the auth endpoint answers with a Pusher-protocol `{auth}` response instead of a token;
+ * - [P-08 (a)] the auth endpoint answers with a Pusher-protocol `{auth}` response instead of a token;
  * - the connection token request (no channel) is refused with HTTP 403.
  * Both go to console.warn once per page (module state), and the request fails exactly as before.
  */
@@ -139,7 +139,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
         },
     );
 
-    test("[provisional: P-08 (a)] a {auth} 200 response logs the hint once; the request still fails as before", async () => {
+    test("[P-08 (a)] a {auth} 200 response logs the hint once; the request still fails as before", async () => {
         respond(200, { auth: "k:s" });
         const errors: any[] = [];
         for (const channel of [null, "private:a"]) {
@@ -158,7 +158,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
         expect(warnings()).toEqual([P08_TEXT]);
     });
 
-    test("[provisional: P-08 (a)] a requestTokenFn resolving with {auth} logs the same hint (one validation for both sources)", async () => {
+    test("[P-08 (a)] a requestTokenFn resolving with {auth} logs the same hint (one validation for both sources)", async () => {
         const auth = makeAuth({
             requestTokenFn: async () => ({ auth: "k:s", channel_data: "{}" }),
         });

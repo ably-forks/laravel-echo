@@ -261,6 +261,15 @@ This build is for pages without a bundler only; with a bundler, import the packa
 
 The file is also exported as `@ably/laravel-echo-svelte/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`. It does include the Svelte runtime internals that the compiled runes import (about 20 kB minified), because the global `Svelte` does not expose them.
 
+## Laravel starter kits (Inertia)
+
+This applies to the Laravel Svelte starter kit (Inertia 3), which server-renders pages by default.
+
+1. **Install the Ably packages and add `configureEcho` by hand.** `php artisan install:broadcasting` only recognises React and Vue. For a Svelte kit it installs `laravel-echo` and `pusher-js` and copies a Pusher-style `resources/js/echo.js` that nothing imports. Ignore or delete both. Install `@ably/laravel-echo` and `@ably/laravel-echo-svelte`, and add `configureEcho` to `resources/js/app.ts` after the imports yourself.
+2. **Call `configureEcho` once.** `configureEcho({})` is enough with Ably (`configureEcho({ broadcaster: "ably" })` works too). `app.ts` is also the server-render entry (Inertia 3 generates it), so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or rune.
+3. **Put always-on runes in `layouts/AppLayout.svelte`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Runes in a page leave their channels when the page is destroyed.
+4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-sveltekit-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the runes unmount and leave.
+
 ## Server-side rendering (SvelteKit and others)
 
 During server-side rendering (`svelte/server`'s `render()`, as in SvelteKit), the runes create no Echo instance and subscribe to nothing: the function from `useConnectionStatus()` returns `"disconnected"`, the one from `useSocketId()` returns `undefined`, and the channel of `useEcho` and `useChannel` is `null`. In the browser they behave as upstream: they subscribe when the component is created. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server.

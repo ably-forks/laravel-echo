@@ -249,6 +249,15 @@ Without a bundler, load the scripts in this order: the `@ably/laravel-echo` IIFE
 
 The file is also exported as `@ably/laravel-echo-vue/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`.
 
+## Laravel starter kits (Inertia)
+
+This applies to the Laravel Vue starter kit (Inertia 3), which server-renders pages by default.
+
+1. **Install the Ably packages, not the Laravel ones.** `php artisan install:broadcasting` installs `laravel-echo`, `pusher-js` and `@laravel/echo-vue`, and writes `import { configureEcho } from "@laravel/echo-vue"`. Install `@ably/laravel-echo` and `@ably/laravel-echo-vue` instead, and import from `@ably/laravel-echo-vue`. To keep the generated import, you can alias the adapter, `"@laravel/echo-vue": "npm:@ably/laravel-echo-vue@^2"` (and install `@ably/laravel-echo` too). This was tried with local packages only, so check it once 2.0.0 is published. Don't alias only `laravel-echo`: the upstream adapters bundle their own Echo.
+2. **Call `configureEcho` once, after the imports in `resources/js/app.ts`**, where `install:broadcasting` puts it. `configureEcho({ broadcaster: "ably" })`, as the installer writes it, works too. That file is also the server-render entry, so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or composable.
+3. **Put always-on composables in `layouts/AppLayout.vue`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Composables in a page leave their channels when the page unmounts.
+4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-nuxt-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the composables unmount and leave.
+
 ## Server-side rendering (Nuxt and others)
 
 During server-side rendering (when the app is rendered with Vue's SSR context, as in Nuxt), the composables create no Echo instance and subscribe to nothing: `useConnectionStatus` returns `"disconnected"`, `useSocketId` returns `undefined`, and the channel of `useEcho` and `useChannel` is `null`. In the browser they behave as upstream: they subscribe when the component's setup runs. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server.

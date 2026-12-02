@@ -8,7 +8,7 @@ import {
     expectTypeOf,
 } from "vite-plus/test";
 /**
- * Phase 06 (P-01, provisional): AblyConnector.connectionStatus() / onConnectionChange(). No network: Echo creates
+ * Phase 06 (P-01): AblyConnector.connectionStatus() / onConnectionChange(). No network: Echo creates
  * its client through a wrapped createClient that returns a fake client (tests/parity/fake-ably.ts), so AblyAuth's
  * 40102 handler and the re-attach latch are installed exactly as for a real client. Numbers refer to the tests in
  * PHASE-06 "Tests".

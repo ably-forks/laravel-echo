@@ -537,7 +537,7 @@ describe("shared adapter behaviour (fork)", () => {
             expect(second).not.toBe(first);
             expect(second.private).toHaveBeenCalledWith("orders");
 
-            // UB-15 guard (provisional): the old hook's channel was left with the old instance, and the entry with
+            // UB-15 guard: the old hook's channel was left with the old instance, and the entry with
             // this key now holds the new hook's subscription; upstream would release it and leave under the new hook
             before.cleanup();
             expect(second.leaveChannel).not.toHaveBeenCalled();

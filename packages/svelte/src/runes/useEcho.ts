@@ -120,7 +120,7 @@ const leaveChannel = (
         return;
     }
 
-    // fork (UB-15, provisional): the entry belongs to another hook's subscription when this hook already left and a
+    // fork (UB-15): the entry belongs to another hook's subscription when this hook already left and a
     // sibling subscribed the channel again; releasing it would leave the channel under the sibling
     if (connection && channels[channel.id].connection !== connection) {
         return;
@@ -137,7 +137,7 @@ const leaveChannel = (
     if (leaveAll) {
         echo().leave(channel.name);
     } else {
-        // fork (provisional: P-04): the core builds the connector's full name (Ably: "private:x"; others: "private-x")
+        // fork (P-04): the core builds the connector's full name (Ably: "private:x"; others: "private-x")
         echo().leaveChannel(channel.name, channel.visibility);
     }
 };
@@ -182,7 +182,7 @@ const resolveChannel = <TVisibility extends Channel["visibility"]>(
 
     return {
         name: resolvedChannelName,
-        // fork (provisional: P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+        // fork (P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
         id: channelRegistryId(resolvedChannelName, visibility),
         visibility,
     };
@@ -564,7 +564,7 @@ const useConnectionChange = (
             callback(echo().connectionStatus());
         }
 
-        // fork (provisional: P-03): Echo's registry survives Echo.connect() replacing the connector
+        // fork (P-03): Echo's registry survives Echo.connect() replacing the connector
         const unsubscribe = echo().onConnectionChange(callback);
 
         return () => unsubscribe();

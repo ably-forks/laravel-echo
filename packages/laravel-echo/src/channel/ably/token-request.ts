@@ -11,7 +11,7 @@ export type RequestTokenFn = (
 export const TOKEN_REQUEST_TIMEOUT_MS = 30000;
 
 /**
- * [provisional: P-08 (a)] A token response that looks like the Pusher protocol (`{auth: "key:signature"}`, no token):
+ * [P-08 (a)] A token response that looks like the Pusher protocol (`{auth: "key:signature"}`, no token):
  * the shape of Laravel's built-in `ably` broadcaster (F-190, F-191).
  */
 export const PUSHER_PROTOCOL_RESPONSE_HINT =

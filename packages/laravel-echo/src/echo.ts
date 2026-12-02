@@ -66,7 +66,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
     options: EchoOptions<T> & { broadcaster: {} };
 
     /**
-     * The Echo.onConnectionChange() callbacks (fork-only; provisional: P-03, option a).
+     * The Echo.onConnectionChange() callbacks (fork-only; P-03, option a).
      */
     private connectionListeners?: Set<(status: ConnectionStatus) => void>;
 
@@ -81,7 +81,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * `broadcaster` accepts custom connector constructors alongside T; intersecting
      * them with the "function" key itself would produce an impossible type.
      *
-     * Fork (P-02, provisional: P-02): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector.
+     * Fork (P-02): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector.
      * Only that case copies the options, so the caller's object is never mutated; with an explicit broadcaster
      * `this.options` is the caller's object, as upstream. `??`: an explicit `""` still throws in connect().
      */
@@ -178,7 +178,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * Without `visibility`, `channel` is the connector's full channel name, as before. With it, `channel` is the
      * name the app used (`"orders"` for `echo.private("orders")`) and Echo builds the full name the connector
      * expects, so connector-neutral callers such as the framework hooks need not know the connector's prefixes
-     * (fork-only; provisional: P-04, option a).
+     * (fork-only; P-04, option a).
      */
     leaveChannel(channel: string, visibility?: ChannelVisibility): void {
         this.connector.leaveChannel(
@@ -189,7 +189,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
     }
 
     /**
-     * The connector-specific full channel name, as used by connector.leaveChannel() (fork-only; provisional: P-04).
+     * The connector-specific full channel name, as used by connector.leaveChannel() (fork-only; P-04).
      */
     connectorChannelName(name: string, visibility: ChannelVisibility): string {
         if (this.connector instanceof AblyConnector) {
@@ -231,7 +231,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * Get a private encrypted channel instance by name.
      */
     encryptedPrivate(channel: string): Broadcaster[T]["encrypted"] {
-        // fork (P-10, provisional: P-10): Ably stays out of the allow-list below, but keeps its own message
+        // fork (P-10): Ably stays out of the allow-list below, but keeps its own message
         // ("Encrypted private channels are not supported with the Ably broadcaster") instead of the generic one
         if (this.connector instanceof AblyConnector) {
             return this.connector.encryptedPrivateChannel();
@@ -276,8 +276,8 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
     /**
      * Subscribe to connection status changes; returns the unsubscribe function. Unlike
      * `echo.connector.onConnectionChange()`, the subscription survives Echo.connect() replacing the connector: the
-     * callbacks move to the new connector and get its status once. Works with every connector (fork-only;
-     * provisional: P-03, option a).
+     * callbacks move to the new connector and get its status once. Works with every connector (fork-only; P-03,
+     * option a).
      */
     onConnectionChange(
         callback: (status: ConnectionStatus) => void,

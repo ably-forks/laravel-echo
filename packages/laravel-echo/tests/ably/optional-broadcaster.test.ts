@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 /**
- * Phase 07 (P-02, provisional): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector. An
+ * Phase 07 (P-02): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector. An
  * explicit broadcaster keeps working for every driver and for a custom connector class, an unknown value still
  * throws, and the caller's options object is never mutated. No network: autoConnect is off and tokens come from a
  * requestTokenFn stub; the other drivers get fake clients.

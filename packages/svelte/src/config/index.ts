@@ -111,7 +111,7 @@ export const configureEcho = <T extends keyof Broadcaster>(
         ably: { broadcaster: "ably" },
     };
 
-    // fork (provisional: P-02): without a broadcaster, the native Ably connector is used, as in the core.
+    // fork (P-02): without a broadcaster, the native Ably connector is used, as in the core.
     // Custom connector classes have no defaults to merge in...
     const broadcaster = config.broadcaster ?? "ably";
 

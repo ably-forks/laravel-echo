@@ -532,7 +532,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * Get the current connection status (P-01, provisional: P-01). Ably's connection state, mapped:
+     * Get the current connection status (P-01). Ably's connection state, mapped:
      * - `initialized`: `disconnected` when autoConnect is off, otherwise `connecting`;
      * - `connecting`, `disconnected`: `reconnecting` once this client has connected, otherwise `connecting`;
      * - `connected`: `connected`;
