@@ -7,11 +7,13 @@ import type {
 
 /**
  * The internal flags Echo keeps on an Ably channel: `authorizing` while the patched _attach waits for the pre-attach
- * authorize, and `cancelAuthorizedAttach` when Echo left the channel meanwhile.
+ * authorize (or for a pending detach), `cancelAuthorizedAttach` when Echo left the channel meanwhile, and
+ * `pendingDetach` while a detach that Echo started on leaving the channel is in flight (it never rejects).
  */
 export type PatchedRealtimeChannel = AblyRealtimeChannel & {
     authorizing?: boolean;
     cancelAuthorizedAttach?: boolean;
+    pendingDetach?: Promise<void>;
 };
 
 /** ably's internal attach callback, which the pre-attach authorize settles: an error, or none. */
@@ -94,6 +96,48 @@ export const beforeChannelAttach = (
         attachReason?: unknown,
         errCallback?: AttachCallback,
     ) {
+        if (this.pendingDetach) {
+            // Echo left this channel and the DETACH is still in flight, and the same Ably channel object is attached
+            // again (a leave followed by a join of the same name). Attaching now would let the server's DETACHED answer
+            // arrive while attaching: the channel would go `suspended` and report an error. So wait for the detach.
+            if (this.authorizing) {
+                (this._pendingAttachCbs ??= []).push(errCallback); // already waiting: settle with that attempt
+                return;
+            }
+            this.authorizing = true;
+            const resume = () => {
+                this.authorizing = false;
+                const queued = this._pendingAttachCbs ?? [];
+                this._pendingAttachCbs = [];
+                if (this.cancelAuthorizedAttach) {
+                    // Echo left the channel again while waiting; don't attach it now
+                    this.cancelAuthorizedAttach = false;
+                    const error = new Error(
+                        `Attach of ${this.name} cancelled: the channel was left while its detach was pending`,
+                    );
+                    if (errCallback) {
+                        errCallback(error);
+                    } else {
+                        console.error(
+                            `channel ${this.name} attach error => ${error}`,
+                        );
+                    }
+                    queued.forEach((cb) => cb?.(error));
+                    return;
+                }
+                customInternalAttach.call(
+                    this,
+                    forceReattach,
+                    attachReason,
+                    errCallback,
+                );
+                queued.forEach((cb) =>
+                    customInternalAttach.call(this, false, attachReason, cb),
+                );
+            };
+            this.pendingDetach.then(resume, resume);
+            return;
+        }
         const authorizeChannel = this.client
             ? authorizers.get(this.client)
             : undefined;

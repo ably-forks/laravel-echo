@@ -104,6 +104,11 @@ export class AblyChannel extends Channel {
     subscribe(): void {
         this.channel.on((stateChange) => {
             const { previous, current, reason } = stateChange;
+            if (previous === "detaching" && current === "detached") {
+                // The end of a detach that Echo started when this name was left (a leave followed by a join of the same
+                // name shares the Ably channel object): the server's DETACHED answer carries a reason, but it is no error.
+                return;
+            }
             if (previous !== "attached" && current == "attached") {
                 settleRenewalReattach(this.ably, this.name);
                 this.lastStateChangeReason = null;
@@ -130,13 +135,26 @@ export class AblyChannel extends Channel {
         this.allCallbacks.clear();
         const channel = this.channel as PatchedRealtimeChannel;
         if (channel.authorizing) {
-            // the patched _attach must not attach the channel once the pending authorization completes
+            // the patched _attach must not attach the channel once the pending authorization (or detach wait) completes
             channel.cancelAuthorizedAttach = true;
         }
         this.unregisterError();
         this.unregisterSubscribed();
         this.channel.off();
-        this.channel.detach().catch(this._alertErrorListeners);
+        const detaching = this.channel.detach();
+        // Joining the same name again attaches this same Ably channel object: its attach waits for this detach (see
+        // beforeChannelAttach), so the rejoin neither races the server's DETACHED answer nor reports an error for it.
+        const settled = detaching.then(
+            () => undefined,
+            () => undefined,
+        );
+        channel.pendingDetach = settled;
+        void settled.then(() => {
+            if (channel.pendingDetach === settled) {
+                channel.pendingDetach = undefined;
+            }
+        });
+        detaching.catch(this._alertErrorListeners);
     }
 
     /**
