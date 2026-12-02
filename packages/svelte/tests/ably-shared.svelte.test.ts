@@ -1,7 +1,7 @@
 /**
- * The behaviour Phase 10 changes in all three adapters (fork): the native `ably` default (D-08, P-02), leave by
- * name and visibility (P-04), connection changes through Echo.onConnectionChange (P-03), the reset on
- * reconfigure (F-082) and no pusher-js (P-07); plus the Svelte useChannel fix (F-374). The core is mocked;
+ * The behaviour the fork changes in all three adapters: the native `ably` default, leave by
+ * name and visibility, connection changes through Echo.onConnectionChange, the reset on
+ * reconfigure and no pusher-js; plus the Svelte useChannel fix. The core is mocked;
  * tests/pusher.test.ts uses the real one.
  */
 /// <reference types="node" />
@@ -55,7 +55,7 @@ vi.mock("@ably/laravel-echo", () => {
 
                 return () => listeners.delete(callback);
             }),
-            // the hooks must not subscribe here: Echo.connect() replaces the connector (F-075)
+            // the hooks must not subscribe here: Echo.connect() replaces the connector
             connector: { onConnectionChange: vi.fn(() => () => {}) },
             // what Echo's registry does when Echo.connect() swaps the connector: one emission of the new status
             __swapConnector: (next: Status, nextSocketId?: string) => {
@@ -101,7 +101,7 @@ describe("shared adapter behaviour (fork)", () => {
         vi.clearAllMocks();
     });
 
-    describe("configureEcho defaults (D-08, P-02)", () => {
+    describe("configureEcho defaults", () => {
         it("uses the native ably connector when no broadcaster is given, without Pusher", async () => {
             const { configureEcho, echo } = await getModule();
 
@@ -162,7 +162,7 @@ describe("shared adapter behaviour (fork)", () => {
         });
     });
 
-    describe("leave by name and visibility (P-04)", () => {
+    describe("leave by name and visibility", () => {
         it.each([
             ["useEcho", "private"],
             ["useEchoPresence", "presence"],
@@ -277,7 +277,7 @@ describe("shared adapter behaviour (fork)", () => {
             );
         });
 
-        it("with a Pusher-style driver, shares one entry for a public private-x and a private x, as upstream (UB-19)", async () => {
+        it("with a Pusher-style driver, shares one entry for a public private-x and a private x, as upstream", async () => {
             const module = await getModule();
 
             module.configureEcho({ broadcaster: "null" });
@@ -324,7 +324,7 @@ describe("shared adapter behaviour (fork)", () => {
             );
         });
 
-        it("a hook that already left does not release a sibling's new entry (UB-15)", async () => {
+        it("a hook that already left does not release a sibling's new entry", async () => {
             const module = await getModule();
 
             module.configureEcho({});
@@ -367,7 +367,7 @@ describe("shared adapter behaviour (fork)", () => {
         });
     });
 
-    describe("useChannel subscribes once (F-374, upstream bug)", () => {
+    describe("useChannel subscribes once (an upstream bug)", () => {
         it("counts each hook once, so the last unmount leaves the channel", async () => {
             const module = await getModule();
 
@@ -458,7 +458,7 @@ describe("shared adapter behaviour (fork)", () => {
         });
     });
 
-    describe("connection changes through Echo.onConnectionChange (P-03)", () => {
+    describe("connection changes through Echo.onConnectionChange", () => {
         it("useConnectionStatus follows the registry across a connector swap", async () => {
             const module = await getModule();
 
@@ -537,7 +537,7 @@ describe("shared adapter behaviour (fork)", () => {
             expect(second).not.toBe(first);
             expect(second.private).toHaveBeenCalledWith("orders");
 
-            // UB-15 guard: the old hook's channel was left with the old instance, and the entry with
+            // hook-ownership guard: the old hook's channel was left with the old instance, and the entry with
             // this key now holds the new hook's subscription; upstream would release it and leave under the new hook
             before.cleanup();
             expect(second.leaveChannel).not.toHaveBeenCalled();
@@ -559,7 +559,7 @@ describe("shared adapter behaviour (fork)", () => {
         });
     });
 
-    describe("no pusher-js (P-07)", () => {
+    describe("no pusher-js", () => {
         it("does not list pusher-js or socket.io-client in the manifest", () => {
             const pkg = JSON.parse(
                 readFileSync(resolve(packageDir, "package.json"), "utf8"),

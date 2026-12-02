@@ -29,7 +29,7 @@ import { toArray } from "../util";
 const channels: Record<string, ChannelData<BroadcastDriver>> = {};
 
 /**
- * fork (P-09, option B; F-206): during server-side rendering the composables create no Echo instance and subscribe
+ * fork: during server-side rendering the composables create no Echo instance and subscribe
  * to nothing; channel() returns null there. Every client, with or without `window` (the browser, custom renderers,
  * workers), behaves exactly as upstream's. The server renderer provides the SSR context to the app; call this in
  * setup, where inject() works.
@@ -80,7 +80,7 @@ const leaveChannel = (
         return;
     }
 
-    // fork (UB-15): the entry belongs to another hook's subscription when this hook already left and a
+    // fork: the entry belongs to another hook's subscription when this hook already left and a
     // sibling subscribed the channel again; releasing it would leave the channel under the sibling
     if (connection && channels[channel.id].connection !== connection) {
         return;
@@ -97,7 +97,7 @@ const leaveChannel = (
     if (leaveAll) {
         echo().leave(channel.name);
     } else {
-        // fork (P-04): the core builds the connector's full name (Ably: "private:x"; others: "private-x")
+        // fork: the core builds the connector's full name (Ably: "private:x"; others: "private-x")
         echo().leaveChannel(channel.name, channel.visibility);
     }
 };
@@ -183,12 +183,12 @@ export function useEcho<
 
     const channel: Channel = {
         name: channelName,
-        // fork (P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+        // fork: upstream's id for non-Ably drivers, per visibility for Ably
         id: channelRegistryId(channelName, visibility),
         visibility,
     };
 
-    // fork (P-09, option B): no subscription during SSR
+    // fork: no subscription during SSR
     const subscription: Connection<TDriver> | null = isServerRendering()
         ? null
         : resolveChannelSubscription<TDriver>(channel);
@@ -301,7 +301,7 @@ export const useEchoNotification = <
         .flat();
 
     const listening = ref(false);
-    // fork (P-09, option B): result.channel() is null during SSR
+    // fork: result.channel() is null during SSR
     const serverRendering = isServerRendering();
 
     const cb = (notification: BroadcastNotification<TPayload>) => {
@@ -396,12 +396,12 @@ export function useChannel<
 >(channelName: string, visibility: TVisibility = "private" as TVisibility) {
     const channel: Channel = {
         name: channelName,
-        // fork (P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+        // fork: upstream's id for non-Ably drivers, per visibility for Ably
         id: channelRegistryId(channelName, visibility),
         visibility,
     };
 
-    // fork (P-09, option B): no subscription during SSR
+    // fork: no subscription during SSR
     const subscription: Connection<TDriver> | null = isServerRendering()
         ? null
         : resolveChannelSubscription<TDriver>(channel);
@@ -481,8 +481,8 @@ const useConnectionChange = (
             callback(echoInstance.connectionStatus());
         }
 
-        // fork (P-03): Echo's registry survives Echo.connect() replacing the connector; like upstream,
-        // it is the instance captured at setup (UB-28)
+        // fork: Echo's registry survives Echo.connect() replacing the connector; like upstream,
+        // it is the instance captured at setup
         unsubscribe = echoInstance.onConnectionChange(callback);
     });
 
@@ -492,7 +492,7 @@ const useConnectionChange = (
 };
 
 export const useConnectionStatus = (): Ref<ConnectionStatus> => {
-    // fork (P-09, option B): during SSR, report "disconnected" without creating the Echo instance
+    // fork: during SSR, report "disconnected" without creating the Echo instance
     if (isServerRendering()) {
         return ref<ConnectionStatus>("disconnected");
     }
@@ -508,7 +508,7 @@ export const useConnectionStatus = (): Ref<ConnectionStatus> => {
 };
 
 export const useSocketId = (): Ref<string | undefined> => {
-    // fork (P-09, option B): there is no connection during SSR
+    // fork: there is no connection during SSR
     if (isServerRendering()) {
         return ref<string | undefined>(undefined);
     }

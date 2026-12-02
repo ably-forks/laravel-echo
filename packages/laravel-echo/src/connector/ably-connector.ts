@@ -35,9 +35,9 @@ const MAU_HINTS: Record<number, string> = {
 };
 
 /**
- * The connection events the status listener is bound to (Phase 06). Per event on purpose, never `connection.on(cb)`:
+ * The connection events the status listener is bound to. Per event on purpose, never `connection.on(cb)`:
  * ably calls catch-all listeners before per-event ones, and AblyAuth's `failed` listener must record the 40102 flag
- * before the status listener reads it (F-172). `update` = a new connection key or clientId while connected (F-096).
+ * before the status listener reads it. `update` = a new connection key or clientId while connected.
  */
 const STATUS_EVENTS: Array<ConnectionState | "update"> = [
     "initialized",
@@ -53,7 +53,7 @@ const STATUS_EVENTS: Array<ConnectionState | "update"> = [
 
 /**
  * How long a `failed` (40102) of Echo's own clientId reconnect is reported as `reconnecting`/`connecting` when the
- * connection stays failed (P-01).
+ * connection stays failed.
  */
 const SUPPRESSED_FAILED_FALLBACK_MS = 1000;
 
@@ -100,7 +100,7 @@ export class AblyConnector extends Connector<
     static LIB_VERSION: string = __ECHO_VERSION__;
 
     /**
-     * Echo-only option keys, never passed to createClient (review P4): bearer and CSRF tokens, the auth endpoint and
+     * Echo-only option keys, never passed to createClient: bearer and CSRF tokens, the auth endpoint and
      * other Echo settings would otherwise be copied into the Ably client options and its debug logs. `token` is not
      * Echo-only: it is also an Ably client option (v3 seeds its cached token from it), and Echo's token executer reads
      * it too.
@@ -122,7 +122,7 @@ export class AblyConnector extends Connector<
     /**
      * Connector options. Set by Connector.setOptions() from the base constructor.
      *
-     * The fields below that connect() assigns are `declare`d (E-06, F-048): connect() runs from the base constructor,
+     * The fields below that connect() assigns are `declare`d: connect() runs from the base constructor,
      * before this class's field initializers, so with ES2022 class fields (define semantics) a plain declaration
      * would reset them to `undefined` after super(). Never give them an initializer.
      */
@@ -140,7 +140,7 @@ export class AblyConnector extends Connector<
 
     /**
      * Auth instance containing all explicit channel authz ops. Set by connect(); undefined for a user-supplied
-     * options.client (P3).
+     * options.client.
      */
     declare ablyAuth: AblyAuth | undefined;
 
@@ -156,7 +156,7 @@ export class AblyConnector extends Connector<
     channelsReattachedByAuth = false;
 
     /**
-     * The connection listeners of the re-attach latch (R3), so releaseClient() can remove them (P7). No initializer:
+     * The connection listeners of the re-attach latch, so releaseClient() can remove them. No initializer:
      * connect() sets it from the base constructor, before field initializers run (like ablyAuth).
      */
     declare recoveryListeners: {
@@ -166,8 +166,8 @@ export class AblyConnector extends Connector<
     } | null;
 
     /*
-     * Connection status state (Phase 06, P-01). Every field is `declare`d and never given an initializer (E-06,
-     * F-049): connect() sets them from the base constructor, or they are created lazily.
+     * Connection status state. Every field is `declare`d and never given an initializer:
+     * connect() sets them from the base constructor, or they are created lazily.
      */
 
     /**
@@ -198,12 +198,12 @@ export class AblyConnector extends Connector<
         | undefined;
 
     /**
-     * Merge the custom options with the defaults (E-07, F-046).
+     * Merge the custom options with the defaults.
      *
      * Upstream merges a static `_defaultOptions` shallowly, so `auth.headers` and `userAuthentication.headers`
      * would be one object shared by every connector (and the caller's object would be mutated). Pass fresh copies
      * so the CSRF and bearer-token writes below never leak to another connector or survive a logout. A header the
-     * caller set explicitly is kept. `agents` is copied for the same reason (F-342). Fork-only: the upstream
+     * caller set explicitly is kept. `agents` is copied for the same reason. Fork-only: the upstream
      * Connector is not changed.
      */
     protected setOptions(options: EchoOptions<"ably">): void {
@@ -213,7 +213,7 @@ export class AblyConnector extends Connector<
             Connector._defaultOptions.userAuthentication;
         super.setOptions({
             ...options,
-            agents: { ...options.agents }, // F-342: connect() adds laravel-echo to a copy, not to the caller's object
+            agents: { ...options.agents }, // connect() adds laravel-echo to a copy, not to the caller's object
             auth: { ...auth, headers: { ...auth.headers } },
             userAuthentication: {
                 ...userAuthentication,
@@ -228,10 +228,10 @@ export class AblyConnector extends Connector<
     connect(): void {
         const previous = this.ably as PubSubClient | undefined;
         if (this.ably) {
-            this.releaseClient(); // P7: connect() called again
+            this.releaseClient(); // connect() called again
         }
         if (typeof this.options.client !== "undefined") {
-            // P3: a user-supplied client gets no AblyAuth, so the pre-attach authorize (and the 40160 re-authorize of
+            // a user-supplied client gets no AblyAuth, so the pre-attach authorize (and the 40160 re-authorize of
             // private and presence channels) is not installed; its own auth must grant the channel capabilities.
             this.ably = this.options.client;
         } else {
@@ -252,12 +252,12 @@ export class AblyConnector extends Connector<
             this.ablyAuth.allowReconnectOnUserLogin();
         }
         this.reattachChannelsAfterConnectionFailure();
-        // last: AblyAuth's and the re-attach latch's listeners run before the status listener (F-172)
+        // last: AblyAuth's and the re-attach latch's listeners run before the status listener
         this.bindConnectionStatus(previous);
     }
 
     /**
-     * P7: leave the existing Echo channels, so none stays bound to this client, and close the client (unless it is the
+     * leave the existing Echo channels, so none stays bound to this client, and close the client (unless it is the
      * user-supplied client, which may be reused). Channels are not re-bound: callers re-subscribe after reconnecting.
      * Called when connect() is called again, and by Echo.connect() before it replaces this connector.
      */
@@ -293,7 +293,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * The options passed to createClient: Echo's options without the Echo-only keys (P4). `this.options` is not
+     * The options passed to createClient: Echo's options without the Echo-only keys. `this.options` is not
      * modified, so Echo keeps reading its own settings from it.
      */
     clientOptions(): ClientOptions {
@@ -305,7 +305,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * R5: @ably/pubsub-device v3 silently ignores `environment`, `realtimeHost` and `restHost`. Map them to `endpoint`
+     * @ably/pubsub-device v3 silently ignores `environment`, `realtimeHost` and `restHost`. Map them to `endpoint`
      * (with a warning) instead of silently connecting to the production cluster. `this.options` is a per-connector
      * copy, so the user's own options object is not mutated.
      */
@@ -352,7 +352,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * R3 (Echo-side resilience): v3 never re-attaches channels that went `failed`, and a connection never goes
+     * Echo-side resilience: v3 never re-attaches channels that went `failed`, and a connection never goes
      * straight from `failed` to `connected` (failed -> connecting -> connected). Remember that the connection failed
      * and, on the next `connected`, re-attach every Echo channel that is not attached/attaching (this includes
      * `initialized` channels whose authorize failed). Installed here, not in AblyAuth, so it also covers `options.client`.
@@ -472,7 +472,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * Encrypted private channels are a Pusher feature with no Ably equivalent (review P6).
+     * Encrypted private channels are a Pusher feature with no Ably equivalent.
      */
     encryptedPrivateChannel(): never {
         throw new Error(
@@ -510,7 +510,7 @@ export class AblyConnector extends Connector<
         }
         if (this.channels[name]) {
             this.channels[name].unsubscribe();
-            this.ablyAuth?.setExpired(name); // P3: no AblyAuth with options.client
+            this.ablyAuth?.setExpired(name); // no AblyAuth with options.client
             delete this.channels[name];
         }
     }
@@ -518,7 +518,7 @@ export class AblyConnector extends Connector<
     /**
      * Get the socket ID for the connection.
      * For ably, returns base64 url encoded json with keys {connectionKey, clientId}, and `undefined` until the
-     * connection has a key (F-064, F-204), as upstream's connectors do: no bogus X-Socket-Id before connecting.
+     * connection has a key, as upstream's connectors do: no bogus X-Socket-Id before connecting.
      */
     socketId(): string | undefined {
         if (!this.ably?.connection?.key) {
@@ -532,7 +532,7 @@ export class AblyConnector extends Connector<
     }
 
     /**
-     * Get the current connection status (P-01). Ably's connection state, mapped:
+     * Get the current connection status. Ably's connection state, mapped:
      * - `initialized`: `disconnected` when autoConnect is off, otherwise `connecting`;
      * - `connecting`, `disconnected`: `reconnecting` once this client has connected, otherwise `connecting`;
      * - `connected`: `connected`;
@@ -564,7 +564,7 @@ export class AblyConnector extends Connector<
 
     /**
      * Subscribe to connection status changes; returns the unsubscribe function. The callback is not called on
-     * subscribe, only on a change of the status or of socketId() (F-096). Survives connect() called again; to also
+     * subscribe, only on a change of the status or of socketId(). Survives connect() called again; to also
      * survive Echo.connect(), which replaces the connector, use Echo.onConnectionChange().
      */
     onConnectionChange(
@@ -578,7 +578,7 @@ export class AblyConnector extends Connector<
 
     /**
      * Whether the client does not connect by itself: Echo's own `autoConnect` option for the client Echo creates
-     * (F-189), the client's own options for a supplied options.client (F-176: `client.options` is not in ably's
+     * the client's own options for a supplied options.client (`client.options` is not in ably's
      * types, but @ably/pubsub-device 3.2 keeps `autoConnect` there, verified on a real client).
      */
     private autoConnectDisabled(): boolean {

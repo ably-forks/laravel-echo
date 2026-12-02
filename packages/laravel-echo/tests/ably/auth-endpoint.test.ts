@@ -9,7 +9,7 @@ import {
 } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 /**
- * R7: the default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
+ * the default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
  * /broadcasting/auth server backed by MockAuthServer. Every other integration test uses requestTokenFn.
  */
 import * as http from "http";
@@ -243,7 +243,7 @@ describe("authEndpoint end to end", () => {
             );
             expect(stateChange.current).toBe(expectedState);
             expect(stateChange.reason?.cause?.code).toBe(causeCode);
-            // F-190: only the 403 logs the connection-token hint (the possible causes), once
+            // only the 403 logs the connection-token hint (the possible causes), once
             const refusedHints = warn.mock.calls.filter(([message]) =>
                 String(message).includes(
                     "refused the connection token request (HTTP 403)",

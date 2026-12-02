@@ -175,7 +175,7 @@ vi.mock("@ably/laravel-echo", () => {
     Echo.prototype.connectionStatus = vi.fn(() => "connected");
     Echo.prototype.socketId = vi.fn(() => undefined);
     Echo.prototype.connector = { onConnectionChange: vi.fn(() => () => {}) };
-    // fork (P-03): the composables subscribe through Echo.onConnectionChange
+    // fork: the composables subscribe through Echo.onConnectionChange
     Echo.prototype.onConnectionChange = vi.fn(() => () => {});
 
     return { default: Echo };
@@ -1102,7 +1102,7 @@ describe("useConnectionStatus composable", async () => {
         expect(wrapper.text()).toBe("connected");
     });
 
-    // fork (F-085): re-enabled; the composable subscribes through Echo.onConnectionChange (P-03)
+    // fork: re-enabled; the composable subscribes through Echo.onConnectionChange
     const mountStatusComponent = () => {
         let emit: (status: string) => void = () => {};
         const unsubscribe = vi.fn();

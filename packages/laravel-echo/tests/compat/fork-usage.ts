@@ -1,8 +1,8 @@
 /**
  * The fork's additions, type-checked from the package's root entry as consumers import it (`@ably/laravel-echo`,
  * resolved through package.json `exports` to dist/echo.d.ts). Unlike upstream-usage.ts, this file is fork-only:
- * the `ably` broadcaster is the native Ably connector (D-08), and AblyOptions, ChannelVisibility and the
- * visibility-aware leaveChannel() are additive (UC-05, P-04). The Ably classes are reached through `Broadcaster`,
+ * the `ably` broadcaster is the native Ably connector, and AblyOptions, ChannelVisibility and the
+ * visibility-aware leaveChannel() are additive. The Ably classes are reached through `Broadcaster`,
  * as upstream exposes its own connector and channel types; there is no deep import.
  */
 import Echo, {
@@ -43,7 +43,7 @@ const inferred = new Echo({
     autoConnect: false,
 });
 
-// broadcaster is optional and defaults to "ably" (fork-only, P-02): inferred as Echo<"ably">, with the Ably connector
+// broadcaster is optional and defaults to "ably" (fork-only): inferred as Echo<"ably">, with the Ably connector
 type Equals<A, B> =
     (<V>() => V extends A ? 1 : 2) extends <V>() => V extends B ? 1 : 2
         ? true
@@ -60,7 +60,7 @@ const optionsWithoutBroadcaster: EchoOptions<"ably"> = {
     authEndpoint: "/broadcasting/auth",
 };
 const fromOptions: Echo<"ably"> = new Echo(optionsWithoutBroadcaster);
-// readers keep upstream's type: echo.options.broadcaster is never undefined (P07-01; it is always set at runtime)
+// readers keep upstream's type: echo.options.broadcaster is never undefined (it is always set at runtime)
 const readDriver: BroadcastDriver = echo.options.broadcaster;
 const readDefaulted: "ably" = byDefault.options.broadcaster;
 const nullEcho = new Echo({ broadcaster: "null" });
@@ -94,7 +94,7 @@ visibilities.forEach((visibility) => echo.leaveChannel("orders", visibility));
 echo.leaveChannel("private:chat");
 const fullName: string = echo.connectorChannelName("chat", "private");
 const status: ConnectionStatus = echo.connectionStatus();
-// Echo.onConnectionChange (fork-only, P-03): survives Echo.connect(); returns the unsubscribe function
+// Echo.onConnectionChange (fork-only): survives Echo.connect(); returns the unsubscribe function
 const unsubscribe: () => void = echo.onConnectionChange(
     (next: ConnectionStatus) => void next,
 );

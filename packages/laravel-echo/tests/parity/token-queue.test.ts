@@ -77,7 +77,7 @@ describe("SequentialAuthTokenRequestExecuter", () => {
         expect(fn.mock.calls[1]).toEqual(["b", "t0"]); // cached token kept after a failure
     });
     test("requestTokenFn resolving without a token string rejects, and does not overwrite the cached token", async () => {
-        // T7: a custom requestTokenFn result must be validated before caching; otherwise the executer caches `undefined`
+        // a custom requestTokenFn result must be validated before caching; otherwise the executer caches `undefined`
         // and callers later fail in parseJwt with an opaque TypeError.
         const fn = vi
             .fn()

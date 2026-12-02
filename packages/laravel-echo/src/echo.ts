@@ -45,7 +45,7 @@ export type ConnectionStatus =
     | "failed";
 
 /**
- * A channel's visibility, as the framework adapters' hooks know it (fork-only, P-04).
+ * A channel's visibility, as the framework adapters' hooks know it (fork-only).
  */
 export type ChannelVisibility = "public" | "private" | "presence";
 
@@ -60,13 +60,13 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
 
     /**
      * The Echo options. `broadcaster` is always set here (the caller's, or the `"ably"` default), so readers keep
-     * upstream's non-optional type even though EchoOptions accepts options without it (fork, P-02, P07-01).
+     * upstream's non-optional type even though EchoOptions accepts options without it (fork).
      * `& { broadcaster: {} }` is NonNullable applied per driver, which keeps `broadcaster` a discriminant.
      */
     options: EchoOptions<T> & { broadcaster: {} };
 
     /**
-     * The Echo.onConnectionChange() callbacks (fork-only; P-03, option a).
+     * The Echo.onConnectionChange() callbacks (fork-only).
      */
     private connectionListeners?: Set<(status: ConnectionStatus) => void>;
 
@@ -81,7 +81,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * `broadcaster` accepts custom connector constructors alongside T; intersecting
      * them with the "function" key itself would produce an impossible type.
      *
-     * Fork (P-02): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector.
+     * Fork: `broadcaster` is optional and defaults to `"ably"`, the native Ably connector.
      * Only that case copies the options, so the caller's object is never mutated; with an explicit broadcaster
      * `this.options` is the caller's object, as upstream. `??`: an explicit `""` still throws in connect().
      */
@@ -110,7 +110,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * Create a new connection.
      */
     connect(): void {
-        // fork (P-03): the registry's listener leaves the connector being replaced
+        // fork: the registry's listener leaves the connector being replaced
         this.connectorUnsubscribe?.();
         this.connectorUnsubscribe = undefined;
 
@@ -144,7 +144,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
             );
         }
 
-        // fork (P-03): re-bind the registry to the new connector and report its status once
+        // fork: re-bind the registry to the new connector and report its status once
         if (this.connectionListeners?.size) {
             this.bindConnectorListener();
             this.emitConnectionStatus(this.connector.connectionStatus());
@@ -178,7 +178,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * Without `visibility`, `channel` is the connector's full channel name, as before. With it, `channel` is the
      * name the app used (`"orders"` for `echo.private("orders")`) and Echo builds the full name the connector
      * expects, so connector-neutral callers such as the framework hooks need not know the connector's prefixes
-     * (fork-only; P-04, option a).
+     * (fork-only).
      */
     leaveChannel(channel: string, visibility?: ChannelVisibility): void {
         this.connector.leaveChannel(
@@ -189,7 +189,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
     }
 
     /**
-     * The connector-specific full channel name, as used by connector.leaveChannel() (fork-only; P-04).
+     * The connector-specific full channel name, as used by connector.leaveChannel() (fork-only).
      */
     connectorChannelName(name: string, visibility: ChannelVisibility): string {
         if (this.connector instanceof AblyConnector) {
@@ -231,7 +231,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
      * Get a private encrypted channel instance by name.
      */
     encryptedPrivate(channel: string): Broadcaster[T]["encrypted"] {
-        // fork (P-10): Ably stays out of the allow-list below, but keeps its own message
+        // fork: Ably stays out of the allow-list below, but keeps its own message
         // ("Encrypted private channels are not supported with the Ably broadcaster") instead of the generic one
         if (this.connector instanceof AblyConnector) {
             return this.connector.encryptedPrivateChannel();
@@ -276,8 +276,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
     /**
      * Subscribe to connection status changes; returns the unsubscribe function. Unlike
      * `echo.connector.onConnectionChange()`, the subscription survives Echo.connect() replacing the connector: the
-     * callbacks move to the new connector and get its status once. Works with every connector (fork-only; P-03,
-     * option a).
+     * callbacks move to the new connector and get its status once. Works with every connector (fork-only).
      */
     onConnectionChange(
         callback: (status: ConnectionStatus) => void,
@@ -402,7 +401,7 @@ export default class Echo<T extends keyof Broadcaster = "ably"> {
         document.addEventListener(
             "turbo:before-fetch-request",
             (event: Record<any, any>) => {
-                // fork (F-252): like the other interceptors, no `X-Socket-Id: undefined` before the connection is up
+                // fork: like the other interceptors, no `X-Socket-Id: undefined` before the connection is up
                 if (this.socketId()) {
                     event.detail.fetchOptions.headers["X-Socket-Id"] =
                         this.socketId();
@@ -494,7 +493,7 @@ export type BroadcastDriver = Exclude<keyof Broadcaster, "function">;
 
 type GenericOptions<TBroadcaster extends keyof Broadcaster> = {
     /**
-     * The broadcast connector. Optional in this fork: it defaults to `"ably"` (P-02).
+     * The broadcast connector. Optional in this fork: it defaults to `"ably"`.
      */
     broadcaster?: TBroadcaster extends "function"
         ? Constructor<InstanceType<Broadcaster[TBroadcaster]["connector"]>>

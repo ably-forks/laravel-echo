@@ -72,7 +72,7 @@ const config: UserConfig = (() => {
             lib: {
                 entry: resolve(import.meta.dirname, "src/echo.ts"),
                 formats: ["es", "cjs"],
-                // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require() (F-141)
+                // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
                 fileName: (format, entryName) =>
                     `${entryName}.${format === "es" ? "js" : "common.cjs"}`,
             },
@@ -132,7 +132,7 @@ const config: UserConfig = (() => {
                     },
                 },
                 {
-                    // tests/ably against @ably/pubsub-device's browser build, which browser users actually ship (D-09)
+                    // tests/ably against @ably/pubsub-device's browser build, which browser users actually ship
                     extends: true,
                     test: {
                         name: "browser-build",

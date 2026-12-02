@@ -1,6 +1,6 @@
 import { vi, describe, test, expect } from "vite-plus/test";
 /**
- * R15 / R26 / single install: smoke-test the *built* bundles that users ship. Requires `pnpm run build` first (CI runs
+ * Single install: smoke-test the *built* bundles that users ship. Requires `pnpm run build` first (CI runs
  * it before this suite). Runs dist/echo.iife.js in a browser-like vm context: it bundles its own @ably/pubsub-device,
  * so it needs no Ably global, and ignores one (for example the v3 CDN bundle). Checks the ESM/CJS export surface and
  * that those builds keep @ably/pubsub-device external.
@@ -88,7 +88,7 @@ describe("built bundles", () => {
         expect(warn).not.toHaveBeenCalled();
     });
 
-    test("IIFE sets window.Echo to the Echo class (E-02)", () => {
+    test("IIFE sets window.Echo to the Echo class", () => {
         const ctx = browserContext();
         vm.runInContext(iife, ctx);
         expect(vm.runInContext("typeof window.Echo", ctx)).toBe("function");
@@ -97,7 +97,7 @@ describe("built bundles", () => {
         ).toBe("function");
     });
 
-    test("window.Echo also carries upstream's IIFE namespace members, so both forms work (UC-06)", () => {
+    test("window.Echo also carries upstream's IIFE namespace members, so both forms work", () => {
         const ctx = browserContext();
         vm.runInContext(iife, ctx);
         expect(
@@ -115,7 +115,7 @@ describe("built bundles", () => {
         const upstream = vm.runInContext(`new Echo.default(${options})`, ctx); // upstream's form
         expect(fork.connector.ably.connection.state).toBe("initialized");
         expect(upstream.connector.ably.connection.state).toBe("initialized");
-        // upstream's drivers too (VC-01): both forms construct with the null broadcaster
+        // upstream's drivers too: both forms construct with the null broadcaster
         const nullOptions = `{ broadcaster: 'null', withoutInterceptors: true }`;
         expect(
             vm.runInContext(`new Echo(${nullOptions}).connectionStatus()`, ctx),
@@ -183,7 +183,7 @@ describe("built bundles", () => {
         expect(read("dist/echo.common.cjs")).not.toMatch(sdkVersion);
     });
 
-    test("CJS bundle exports Channel at runtime (R26)", () => {
+    test("CJS bundle exports Channel at runtime", () => {
         expect(
             Object.keys(
                 requireCjs(path.join(root, "dist/echo.common.cjs")),
@@ -214,7 +214,7 @@ describe("built bundles", () => {
         expect(esm.default).toBe((await import("../../dist/echo.js")).default);
     });
 
-    test("ESM bundle exports Channel (R26)", () => {
+    test("ESM bundle exports Channel", () => {
         expect(read("dist/echo.js")).toMatch(
             /export \{[^}]*\bChannel\b[^}]*\}/,
         );

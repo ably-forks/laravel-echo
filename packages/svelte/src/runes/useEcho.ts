@@ -24,7 +24,7 @@ const channels: Record<string, ChannelData<BroadcastDriver>> = {};
 let activeEchoInstance: Echo<BroadcastDriver> | null = null;
 
 /**
- * fork (P-09): whether the rune runs inside svelte/server's render(). The runes ship compiled for the client, and
+ * fork: whether the rune runs inside svelte/server's render(). The runes ship compiled for the client, and
  * the client runtime has no effect context there, so $effect throws effect_orphan: that is the exact signal. A
  * browser (`window` defined) skips the probe and behaves as upstream. A client runtime without `window` (a Web
  * Worker, a custom renderer, Node tests with $effect.root) has an effect context, so it subscribes as upstream; the
@@ -48,7 +48,7 @@ const isServerRender = (): boolean => {
     }
 };
 
-// fork (P-09): $effect, except during server rendering, where the client runtime cannot run effects
+// fork: $effect, except during server rendering, where the client runtime cannot run effects
 const clientEffect = (
     serverRender: boolean,
     fn: () => void | (() => void),
@@ -120,7 +120,7 @@ const leaveChannel = (
         return;
     }
 
-    // fork (UB-15): the entry belongs to another hook's subscription when this hook already left and a
+    // fork: the entry belongs to another hook's subscription when this hook already left and a
     // sibling subscribed the channel again; releasing it would leave the channel under the sibling
     if (connection && channels[channel.id].connection !== connection) {
         return;
@@ -137,7 +137,7 @@ const leaveChannel = (
     if (leaveAll) {
         echo().leave(channel.name);
     } else {
-        // fork (P-04): the core builds the connector's full name (Ably: "private:x"; others: "private-x")
+        // fork: the core builds the connector's full name (Ably: "private:x"; others: "private-x")
         echo().leaveChannel(channel.name, channel.visibility);
     }
 };
@@ -182,7 +182,7 @@ const resolveChannel = <TVisibility extends Channel["visibility"]>(
 
     return {
         name: resolvedChannelName,
-        // fork (P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+        // fork: upstream's id for non-Ably drivers, per visibility for Ably
         id: channelRegistryId(resolvedChannelName, visibility),
         visibility,
     };
@@ -261,7 +261,7 @@ export function useEcho<
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
     let events = toArray(resolveInput(event));
-    // fork (P-09): no subscription during server rendering, so channel() returns null there
+    // fork: no subscription during server rendering, so channel() returns null there
     const serverRender = isServerRender();
     let subscription = (
         serverRender ? null : resolveChannelSubscription<TDriver>(channel)
@@ -272,7 +272,7 @@ export function useEcho<
     };
 
     const listen = () => {
-        // fork (P-09): during server rendering there is no channel to listen on, so a manual listen() is a no-op
+        // fork: during server rendering there is no channel to listen on, so a manual listen() is a no-op
         if (listening || serverRender) {
             return;
         }
@@ -357,7 +357,6 @@ export const useEchoNotification = <
         "private",
     );
 
-    // fork (P-09)
     const serverRender = isServerRender();
     let listening = false;
     let events = toArray(resolveInput(event))
@@ -381,7 +380,7 @@ export const useEchoNotification = <
     };
 
     const listen = () => {
-        // fork (P-09): during server rendering there is no channel to listen on, so a manual listen() is a no-op
+        // fork: during server rendering there is no channel to listen on, so a manual listen() is a no-op
         if (listening || serverRender) {
             return;
         }
@@ -475,7 +474,7 @@ export function useChannel<
 ) {
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
-    // fork (P-09): no subscription during server rendering, so channel() returns null there
+    // fork: no subscription during server rendering, so channel() returns null there
     const serverRender = isServerRender();
     let subscription = (
         serverRender ? null : resolveChannelSubscription<TDriver>(channel)
@@ -488,7 +487,7 @@ export function useChannel<
     clientEffect(serverRender, () => {
         channel = resolveChannel(channelName, visibility);
 
-        // fork (F-374): the first run keeps the subscription made at init, as useEcho does. Resolving
+        // fork: the first run keeps the subscription made at init, as useEcho does. Resolving
         // it again counted the hook twice in the registry, so unmounting it never left the channel.
         if (initialized) {
             subscription = resolveChannelSubscription<TDriver>(channel);
@@ -564,7 +563,7 @@ const useConnectionChange = (
             callback(echo().connectionStatus());
         }
 
-        // fork (P-03): Echo's registry survives Echo.connect() replacing the connector
+        // fork: Echo's registry survives Echo.connect() replacing the connector
         const unsubscribe = echo().onConnectionChange(callback);
 
         return () => unsubscribe();
@@ -572,7 +571,7 @@ const useConnectionChange = (
 };
 
 export const useConnectionStatus = (): (() => ConnectionStatus) => {
-    // fork (P-09): "disconnected" during server rendering, without creating Echo there
+    // fork: "disconnected" during server rendering, without creating Echo there
     const serverRender = isServerRender();
     let status = $state<ConnectionStatus>(
         serverRender ? "disconnected" : echo().connectionStatus(),
@@ -590,7 +589,7 @@ export const useConnectionStatus = (): (() => ConnectionStatus) => {
 };
 
 export const useSocketId = (): (() => string | undefined) => {
-    // fork (P-09): undefined during server rendering, without creating Echo there
+    // fork: undefined during server rendering, without creating Echo there
     const serverRender = isServerRender();
     let socketId = $state<string | undefined>(
         serverRender ? undefined : echo().socketId(),

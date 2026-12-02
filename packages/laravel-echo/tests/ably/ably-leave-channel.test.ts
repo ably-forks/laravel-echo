@@ -8,7 +8,7 @@ import {
     afterAll,
 } from "vite-plus/test";
 /**
- * UC-02 / P-04 on a live connection: Echo.leaveChannel(name, visibility) leaves only the channel of that visibility.
+ * On a live connection: Echo.leaveChannel(name, visibility) leaves only the channel of that visibility.
  * Its Ably channel `${visibility}:${name}` detaches and leaves `connector.channels`, while the siblings with the same
  * name and another visibility stay attached and keep receiving messages. Sandbox app per suite; no keys needed.
  */
@@ -23,7 +23,7 @@ let channelCounter = 0;
 const uniqueChannel = (label: string) =>
     `${label}-${Date.now()}-${++channelCounter}`;
 
-/** Rejects after `ms` (F-351): a detach, attach or message that never happens fails fast, not at the test timeout. */
+/** Rejects after `ms`: a detach, attach or message that never happens fails fast, not at the test timeout. */
 const within = <T>(promise: Promise<T>, what: string, ms = 10_000) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {

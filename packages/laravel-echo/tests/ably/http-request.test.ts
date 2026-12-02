@@ -68,7 +68,7 @@ describe("httpRequestAsync", () => {
         });
     });
 
-    test("ignores an error code in the body of a non-2xx response and derives the code from the status (R9)", async () => {
+    test("ignores an error code in the body of a non-2xx response and derives the code from the status", async () => {
         handler = (_, res) => {
             res.statusCode = 401;
             res.end(

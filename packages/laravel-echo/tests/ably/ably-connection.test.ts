@@ -113,7 +113,7 @@ describe("AblyConnection", () => {
         }));
 
     /*
-     * Phase 06 (P-01, P-03): the status API on a real connection. Each callback also samples
+     * The status API on a real connection. Each callback also samples
      * echo.connectionStatus(), which must agree with what is emitted.
      */
     const recordStatus = () => {

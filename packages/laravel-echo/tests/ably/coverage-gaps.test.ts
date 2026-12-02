@@ -7,9 +7,9 @@ import {
     afterAll,
 } from "vite-plus/test";
 /**
- * R17: coverage gaps. (_attach patch applied on the real library, listener metadata key sets, options.client path.)
- * R17.1 (no-token guard) and R17.3 (wrong-global error) are covered by auth-token-path / connector-options tests,
- * R17.6 by http-request.test.ts, R17.7 by export-surface.test.ts plus the CI dist check.
+ * coverage gaps. (_attach patch applied on the real library, listener metadata key sets, options.client path.)
+ * The no-token guard and the wrong-global error are covered by the auth-token-path and connector-options tests,
+ * the HTTP request path by http-request.test.ts, the export surface by export-surface.test.ts plus the CI dist check.
  */
 import * as Ably from "@ably/pubsub-device";
 import Echo from "../../src/echo";
@@ -19,7 +19,7 @@ import { MockAuthServer } from "./setup/mock-auth-server";
 
 vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 });
 
-describe("coverage gaps (R17)", () => {
+describe("coverage gaps", () => {
     let testApp: any;
     let mockAuthServer: MockAuthServer;
 
@@ -38,7 +38,7 @@ describe("coverage gaps (R17)", () => {
             ...extra,
         });
 
-    test("R17.2 the pre-attach authorize patch is applied to the v3 RealtimeChannel prototype", () => {
+    test("the pre-attach authorize patch is applied to the v3 RealtimeChannel prototype", () => {
         const echo = makeEcho({ autoConnect: false });
         const proto = Object.getPrototypeOf(
             echo.connector.ably.channels.get("anything"),
@@ -47,7 +47,7 @@ describe("coverage gaps (R17)", () => {
         echo.disconnect();
     });
 
-    test("R17.4 listen() metadata key set (guards accidental changes of the (data, meta) payload)", async () => {
+    test("listen() metadata key set (guards accidental changes of the (data, meta) payload)", async () => {
         const echo = makeEcho();
         const meta: any = await new Promise((resolve) => {
             const channel = echo.channel("meta") as AblyChannel;
@@ -79,7 +79,7 @@ describe("coverage gaps (R17)", () => {
         echo.disconnect();
     });
 
-    test("R17.4 joining() presence metadata key set", async () => {
+    test("joining() presence metadata key set", async () => {
         const echo = makeEcho();
         const other = makeEcho();
         const meta: any = await new Promise((resolve) => {
@@ -99,14 +99,14 @@ describe("coverage gaps (R17)", () => {
         other.disconnect();
     });
 
-    test("R17.5 options.client: a user-built client is used as is and public channels work", async () => {
+    test("options.client: a user-built client is used as is and public channels work", async () => {
         const client = Ably.createClient({
             key: testApp.keys[0].keyStr,
             endpoint: "nonprod:sandbox",
         });
         const echo = new Echo({ broadcaster: "ably", client });
         expect(echo.connector.ably).toBe(client);
-        expect(echo.connector.ablyAuth).toBeUndefined(); // see P3: private()/join()/leaveChannel() need ablyAuth today
+        expect(echo.connector.ablyAuth).toBeUndefined(); // private()/join()/leaveChannel() need ablyAuth today
         const data = await new Promise((resolve) => {
             const channel = echo.channel("client") as AblyChannel;
             channel

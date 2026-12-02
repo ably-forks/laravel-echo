@@ -1,5 +1,5 @@
 /**
- * Hydration after a server render (fork, P-09): the server output has no subscription, and hydrating it in the
+ * Hydration after a server render (fork): the server output has no subscription, and hydrating it in the
  * browser subscribes each channel exactly once, as a client-only mount does (upstream behaviour).
  */
 /// <reference types="node" />
@@ -59,7 +59,7 @@ vi.mock("@ably/laravel-echo", () => {
     return { default: Echo };
 });
 
-describe("hydration after server rendering (P-09)", () => {
+describe("hydration after server rendering", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         echoInstances.length = 0;

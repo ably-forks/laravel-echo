@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 /**
- * Phase 07 (P-02): `broadcaster` is optional and defaults to `"ably"`, the native Ably connector. An
+ * `broadcaster` is optional and defaults to `"ably"`, the native Ably connector. An
  * explicit broadcaster keeps working for every driver and for a custom connector class, an unknown value still
  * throws, and the caller's options object is never mutated. No network: autoConnect is off and tokens come from a
  * requestTokenFn stub; the other drivers get fake clients.
@@ -38,7 +38,7 @@ const fakeIo = vi.fn(() => ({
 
 class CustomConnector extends NullConnector {}
 
-describe("the default broadcaster (P-02)", () => {
+describe("the default broadcaster", () => {
     test("1: no broadcaster creates the native Ably connector", () => {
         const echo = new Echo({ ...offline });
         expect(echo.connector).toBeInstanceOf(AblyConnector);
@@ -192,7 +192,7 @@ describe("8: types", () => {
         echo.disconnect();
     });
 
-    test("P07-01: echo.options.broadcaster reads non-optional, as upstream; the EchoOptions alias stays optional", () => {
+    test("echo.options.broadcaster reads non-optional, as upstream; the EchoOptions alias stays optional", () => {
         const echo = new Echo({ ...offline });
         expectTypeOf(echo.options.broadcaster).toEqualTypeOf<"ably">();
         expectTypeOf(

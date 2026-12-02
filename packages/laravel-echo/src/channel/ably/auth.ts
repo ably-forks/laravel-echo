@@ -167,14 +167,14 @@ export class AblyAuth {
             },
             body: postData,
         };
-        // the token itself is validated by SequentialAuthTokenRequestExecuter (R12), for both sources
+        // the token itself is validated by SequentialAuthTokenRequestExecuter, for both sources
         try {
             return (await httpRequestAsync(
                 postOptions,
                 this.httpRequestTimeout(),
             )) as AblyTokenResponse; // the parsed body: SequentialAuthTokenRequestExecuter validates it
         } catch (err) {
-            // F-190: a 403 on the connection token (no channel) is not expected, since a guest gets one too; a 403 on a
+            // a 403 on the connection token (no channel) is not expected, since a guest gets one too; a 403 on a
             // channel is normal for guests and logs nothing
             if (
                 !channelName &&
@@ -203,7 +203,7 @@ export class AblyAuth {
                 source: requestTokenFn
                     ? "requestTokenFn"
                     : `Auth endpoint ${this.authEndpoint}`,
-                // T6 queue bound. authEndpoint: never shorter than the fetch timeout (R21), so the fetch's own 50003 always
+                // Queue bound. authEndpoint: never shorter than the fetch timeout, so the fetch's own 50003 always
                 // wins and a large httpRequestTimeout is not silently capped by the queue. A user requestTokenFn does not
                 // use httpRequestTimeout, so it gets the fixed token request timeout.
                 timeoutMs: requestTokenFn
@@ -244,7 +244,7 @@ export class AblyAuth {
                 const capability = parseJwt(tokenDetails.token).payload[
                     "x-ably-capability"
                 ];
-                // review §8.3: the channel must be a key of the capability, not a substring of its JSON
+                // the channel must be a key of the capability, not a substring of its JSON
                 let tokenHasChannelCapability = false;
                 try {
                     tokenHasChannelCapability =
@@ -391,8 +391,8 @@ export class AblyAuth {
 
     /**
      * True while the connection is `failed` only because of a 40102 that the handler below reconnects from (Echo's
-     * own clientId switch). AblyConnector.connectionStatus() then reports `reconnecting`/`connecting`, not `failed`
-     * (P-01). Recorded on every `failed`, and cleared on `connected`, `closing`, `closed` and on release.
+     * own clientId switch). AblyConnector.connectionStatus() then reports `reconnecting`/`connecting`, not `failed`.
+     * Recorded on every `failed`, and cleared on `connected`, `closing`, `closed` and on release.
      */
     reconnectingForClientIdChange = false;
 
@@ -405,7 +405,7 @@ export class AblyAuth {
         const connection = this.ablyClient().connection;
         let armed = true;
         const failed = (stateChange?: ConnectionStateChange) => {
-            // first, before onClientIdChanged(): its client.connect() emits a nested `connecting` (F-172)
+            // first, before onClientIdChanged(): its client.connect() emits a nested `connecting`
             const armedBefore = armed;
             this.reconnectingForClientIdChange =
                 stateChange?.reason?.code === 40102 && armedBefore;
@@ -422,7 +422,7 @@ export class AblyAuth {
             this.reconnectingForClientIdChange = false;
             endIdentitySwitch(this.ablyClient()); // E3: the switch is complete
         };
-        // F-173: a close ends a suppressed switch too
+        // a close ends a suppressed switch too
         const closed = () => {
             this.reconnectingForClientIdChange = false;
         };

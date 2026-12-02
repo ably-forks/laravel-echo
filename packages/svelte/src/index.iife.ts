@@ -1,4 +1,4 @@
-// fork (P-06): the same runtime exports as the ESM/CJS entry (src/index.ts)
+// fork: the same runtime exports as the ESM/CJS entry (src/index.ts)
 export { configureEcho, echo, echoIsConfigured } from "./config/index";
 export {
     useChannel,
