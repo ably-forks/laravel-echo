@@ -127,6 +127,8 @@ The hints for 40168 and 40167 are unchanged.
 
 Login, user switches and logout without a page reload, other open tabs, CSRF tokens, `error()` after a switch and the known limitations work as described for 1.1 below, except for the MAU setting, which laravel-broadcaster 2.x no longer needs.
 
+Presence callbacks also work as in 1.1, which differs from upstream Echo with Pusher or Reverb: `here()` is called on every change of the member list (enter, update or leave) with the current list, not once with the initial list at join, and `joining()` and `leaving()` can also fire for your own client. Compare the member's `id` with your own to skip it.
+
 ### Rolling back to 1.1
 
 Roll back both packages together: `@ably/laravel-echo` 1.1.x with laravel-broadcaster 1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). Restore the MAU option on the server if your Ably account is MAU-billed, as described in the 1.1 section below.
