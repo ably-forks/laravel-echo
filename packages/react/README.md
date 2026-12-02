@@ -245,6 +245,10 @@ Without a bundler, load the scripts in this order: the `@ably/laravel-echo` IIFE
 
 The file is also exported as `@ably/laravel-echo-react/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`.
 
+## Server-side rendering (Inertia SSR and others)
+
+During server-side rendering (`react-dom/server`, as with Inertia's SSR in the Laravel starter kits), the hooks create no Echo instance and subscribe to nothing: `useConnectionStatus` returns `"disconnected"`, `useSocketId` returns `undefined`, and the channel of `useEcho` and `useChannel` is `null`. When the browser hydrates that markup, the first render shows the same values, so it matches the server's, and the hooks then report the real status and socket ID. In a browser render without SSR they behave as upstream. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server. With React 16.8 or 17, which have no `useSyncExternalStore`, a missing `window` marks the server render, and hydration starts with the live values.
+
 ## Not included
 
 - The Laravel Boost skills in `resources/boost` are not shipped with the Ably packages.
