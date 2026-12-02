@@ -45,7 +45,8 @@
         "socket.io-client": "^4.8.3",
         "typescript": "catalog:",
         "vite-plus": "catalog:",
-        "wait-for-expect": "^3.0.2"
+        "wait-for-expect": "^3.0.2",
+        "webpack": "5.83.1"
     },
     "peerDependencies": {
         "pusher-js": "*",
