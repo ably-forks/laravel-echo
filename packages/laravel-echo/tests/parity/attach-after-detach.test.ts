@@ -8,63 +8,9 @@ import { vi, describe, test, expect } from "vite-plus/test";
 import { AblyAuth } from "../../src/channel/ably/auth";
 import { AblyChannel } from "../../src/channel";
 import type { AblyOptions } from "../../src/connector/ably-connector";
-import { FakeEmitter, makeJwt } from "./fake-ably";
+import { FakeRealtimeChannel, makeJwt } from "./fake-ably";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** RealtimeChannel stand-in: attach is answered asynchronously, detach is answered when the test says so. */
-class FakeRealtimeChannel {
-    name: string;
-    state = "initialized";
-    attachCount = 0;
-    stateEmitter = new FakeEmitter();
-    detachCalls: Array<() => void> = [];
-    constructor(name: string) {
-        this.name = name;
-    }
-    on(...a: any[]) {
-        this.stateEmitter.on(...a);
-    }
-    off(...a: any[]) {
-        this.stateEmitter.off(...a);
-    }
-    unsubscribe() {}
-    subscribe() {
-        return this.attach();
-    }
-    attach() {
-        if (this.state === "attached") return Promise.resolve(null);
-        return new Promise((resolve, reject) =>
-            this._attach(false, null, (e?: unknown, r?: unknown) =>
-                e ? reject(e) : resolve(r),
-            ),
-        );
-    }
-    detach() {
-        this.change("detaching");
-        return new Promise<void>((resolve) =>
-            this.detachCalls.push(() => {
-                // the server's DETACHED answer arrives with a reason, as ably reports it
-                this.change("detached", { message: "Channel detached" });
-                resolve();
-            }),
-        );
-    }
-    change(current: string, reason?: unknown) {
-        const previous = this.state;
-        this.state = current;
-        this.stateEmitter.emit(current, { previous, current, reason });
-    }
-    /** the library's internal attach, which Echo wraps */
-    _attach(_force?: boolean, _reason?: unknown, cb?: (err?: unknown) => void) {
-        this.attachCount++;
-        this.change("attaching");
-        setTimeout(() => {
-            this.change("attached");
-            cb?.(null);
-        }, 5);
-    }
-}
 
 const makeClient = () => {
     const channels: Record<string, FakeRealtimeChannel> = {};
@@ -73,7 +19,10 @@ const makeClient = () => {
             get: (n: string) =>
                 (channels[n] =
                     channels[n] ||
-                    Object.assign(new FakeRealtimeChannel(n), { client })),
+                    Object.assign(
+                        new FakeRealtimeChannel(n, { manualDetach: true }),
+                        { client },
+                    )),
         },
         getTimestamp: vi.fn(() => Promise.resolve(Date.now())),
         getTimestampUsingOffset: () => Date.now(),

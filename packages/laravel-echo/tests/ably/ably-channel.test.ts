@@ -12,7 +12,11 @@ import { setup, tearDown } from "./setup/sandbox";
 import Echo from "../../src/echo";
 import { MockAuthServer } from "./setup/mock-auth-server";
 import { AblyChannel, AblyPresenceChannel } from "../../src/channel";
-import safeAssert, { closeConnection, execute } from "./setup/utils";
+import safeAssert, {
+    closeConnection,
+    execute,
+    recordErrors,
+} from "./setup/utils";
 import waitForExpect from "wait-for-expect";
 
 vi.setConfig({ testTimeout: 20000, hookTimeout: 20000 });
@@ -42,15 +46,22 @@ describe("AblyChannel", () => {
     afterEach(() => closeConnection(echo));
 
     test("channel subscription", () =>
-        new Promise<void>((resolve) => {
-            echo.channel("test").subscribed(() => {
-                resolve();
+        new Promise<void>((resolve, reject) => {
+            const publicChannel = echo.channel("test");
+            const errors = recordErrors(publicChannel);
+            publicChannel.subscribed(() => {
+                safeAssert(
+                    () => expect(errors).toEqual([]),
+                    { resolve, reject },
+                    true,
+                );
             });
         }));
 
     test("Listen to a default broadcaster event", () =>
         new Promise<void>((resolve, reject) => {
             const publicChannel = echo.channel("test") as AblyChannel;
+            const errors = recordErrors(publicChannel);
             publicChannel
                 .subscribed(() => {
                     void mockAuthServer.broadcast(
@@ -61,7 +72,10 @@ describe("AblyChannel", () => {
                 })
                 .listen("testEvent", (data: unknown) => {
                     safeAssert(
-                        () => expect(data).toBe("Hello there"),
+                        () => {
+                            expect(data).toBe("Hello there");
+                            expect(errors).toEqual([]);
+                        },
                         { resolve, reject },
                         true,
                     );

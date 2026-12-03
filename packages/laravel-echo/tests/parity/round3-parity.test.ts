@@ -16,6 +16,7 @@ import {
     settle,
     stubAuth,
     trackUnhandledRejections,
+    FakeRealtimeChannel as AblyLike,
 } from "./fake-ably";
 import type { RequestTokenFn } from "../../src/channel/ably/token-request";
 import type { AblyOptions } from "../../src/connector/ably-connector";
@@ -296,14 +297,17 @@ class FakeRealtimeChannel {
 }
 
 describe("patched _attach", () => {
-    const makeClient = (requestTokenFn: RequestTokenFn) => {
-        const channels: Record<string, FakeRealtimeChannel> = {};
+    const makeClient = (
+        requestTokenFn: RequestTokenFn,
+        ChannelClass: new (name: string) => any = FakeRealtimeChannel,
+    ) => {
+        const channels: Record<string, any> = {};
         const client: any = {
             channels: {
                 get: (n: string) =>
                     (channels[n] =
                         channels[n] ||
-                        Object.assign(new FakeRealtimeChannel(n), { client })),
+                        Object.assign(new ChannelClass(n), { client })),
             },
             getTimestamp: vi.fn(() => Promise.resolve(Date.now())),
             getTimestampUsingOffset: () => Date.now(),
@@ -391,11 +395,13 @@ describe("patched _attach", () => {
         expect(ch.state).not.toBe("attached");
     });
 
-    test("T17b leave and re-join while the first authorization is still running: the channel ends up attached", async () => {
+    test("leave and re-join while the first authorization is still running: the channel ends up attached, without an error", async () => {
+        // a channel whose detach and attach behave like ably-js: the detach is answered later, and the answer carries
+        // an error when the channel was asked to attach in the meantime
         const { auth, client, connector } = makeClient(async () => {
             await wait(50);
             return { token: makeJwt({ "private:*": ["*"] }) };
-        });
+        }, AblyLike);
         const first = new AblyPrivateChannel(
             client,
             "private:rejoin",
@@ -411,9 +417,14 @@ describe("patched _attach", () => {
         );
         connector.channels["private:rejoin"] = second;
         const subscribed = vi.fn();
-        second.subscribed(subscribed);
+        const errors = vi.fn();
+        second.subscribed(subscribed).error(errors);
         await wait(150);
         const ch: any = client.channels.get("private:rejoin");
         expect(ch.state).toBe("attached");
+        expect(errors).not.toHaveBeenCalled();
+        expect(subscribed).toHaveBeenCalledTimes(1);
+        expect(ch.authorizing).toBe(false);
+        expect(ch.pendingDetach).toBeUndefined();
     });
 });

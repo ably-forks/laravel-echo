@@ -27,6 +27,18 @@ export const closeConnection = (echo: Echo<"ably">) =>
         echo.disconnect();
     });
 
+/**
+ * Records every error reported to the channel's error() listeners, in the returned array. Call it right after the
+ * join, so an error reported while the channel attaches is not missed; the test then asserts the array is empty.
+ */
+export const recordErrors = (channel: {
+    error: (callback: CallableFunction) => unknown;
+}): unknown[] => {
+    const errors: unknown[] = [];
+    channel.error((err: unknown) => errors.push(err));
+    return errors;
+};
+
 /** How long before the test's own timeout a diagnostic wait gives up, so its error is the one vitest reports. */
 export const DIAGNOSTIC_MARGIN_MS = 500;
 

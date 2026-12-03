@@ -16,6 +16,7 @@ import safeAssert, {
     closeConnection,
     createAblyLogTail,
     presenceMember,
+    recordErrors,
     waitWithDiagnostics,
     watchPresence,
 } from "./setup/utils";
@@ -100,11 +101,16 @@ describe("AblyPresenceChannel", () => {
             uniqueChannel("subscription"),
         ) as AblyPresenceChannel;
         const watch = watchPresence(presenceChannel);
+        const errors = recordErrors(presenceChannel);
         return waitWithDiagnostics(
-            new Promise<void>((resolve) => {
+            new Promise<void>((resolve, reject) => {
                 presenceChannel.subscribed(() => {
                     presenceChannel.unregisterSubscribed();
-                    resolve();
+                    safeAssert(
+                        () => expect(errors).toEqual([]),
+                        { resolve, reject },
+                        true,
+                    );
                 });
             }),
             "the presence channel to be subscribed",

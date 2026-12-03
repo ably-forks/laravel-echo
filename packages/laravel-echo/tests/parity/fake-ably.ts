@@ -74,10 +74,118 @@ export class FakeEmitter {
     }
 }
 
-export const makeFakeChannel = (name: string) => {
+/** The error ably-js reports when a detach's acknowledgement arrives after the channel was asked to attach again. */
+const DETACHED_REASON = {
+    code: 90001,
+    statusCode: 404,
+    message: "Channel detached",
+};
+
+export type AblyLikeOptions = {
+    /** The detach is answered when the test calls the function pushed to `detachCalls`, not on a timer. */
+    manualDetach?: boolean;
+    /** Delay of the server's answers, in ms. */
+    answerDelay?: number;
+};
+
+/**
+ * The detach and attach state changes of an ably-js RealtimeChannel, which the fake channels below share:
+ * - detach() moves to `detaching` and is answered later: `detached` with no reason, or with the 90001 "Channel
+ *   detached" reason when attach() was called while it was still detaching (ably-js turns the acknowledgement of a
+ *   detach into that error when the channel was asked to attach in the meantime);
+ * - an attach is allowed from any state: it moves to `attaching` and then `attached` when the server answers. A detach
+ *   answer arriving while attaching moves the channel to `suspended` with the 90001 reason.
+ * Every change is emitted as {previous, current, reason}, as ably does.
+ */
+export class AblyLikeLifecycle {
+    state = "initialized";
+    attachCount = 0;
+    detachCalls: Array<() => void> = [];
+    private attachRequestedWhileDetaching = false;
+    private detachAnswer?: () => void;
+    constructor(
+        private readonly emit: (
+            previous: string,
+            current: string,
+            reason?: unknown,
+        ) => void,
+        private readonly options: AblyLikeOptions = {},
+    ) {}
+
+    change(current: string, reason?: unknown) {
+        const previous = this.state;
+        this.state = current;
+        this.emit(previous, current, reason);
+    }
+
+    detach(): Promise<void> {
+        this.attachRequestedWhileDetaching = false;
+        this.change("detaching");
+        return new Promise<void>((resolve) => {
+            const answer = () => {
+                this.detachAnswer = undefined;
+                if (this.state === "detaching") {
+                    this.change(
+                        "detached",
+                        this.attachRequestedWhileDetaching
+                            ? DETACHED_REASON
+                            : undefined,
+                    );
+                } else if (this.state === "attaching") {
+                    this.change("suspended", DETACHED_REASON);
+                }
+                resolve();
+            };
+            this.detachAnswer = answer;
+            if (this.options.manualDetach) {
+                this.detachCalls.push(answer);
+            } else {
+                setTimeout(answer, this.options.answerDelay ?? 5);
+            }
+        });
+    }
+
+    /** The public attach(): noted while detaching, then the library's internal attach. */
+    noteAttachRequest() {
+        if (this.state === "detaching") {
+            this.attachRequestedWhileDetaching = true;
+        }
+    }
+
+    /** The server's ATTACHED answer comes some ms after the ATTACH is sent. */
+    attach(done?: (error?: unknown) => void) {
+        if (this.state === "attached") {
+            done?.(null);
+            return;
+        }
+        this.attachCount++;
+        this.change("attaching");
+        setTimeout(() => {
+            this.change("attached");
+            done?.(null);
+        }, this.options.answerDelay ?? 5);
+    }
+}
+
+export const makeFakeChannel = (
+    name: string,
+    options: { asyncDetach?: boolean } = {},
+) => {
     const stateEmitter = new FakeEmitter();
     const messages = new FakeEmitter();
     const presenceEmitter = new FakeEmitter();
+    // With asyncDetach, detach and attach behave like ably-js (see AblyLikeLifecycle); `channel.state` follows it.
+    const lifecycle = options.asyncDetach
+        ? new AblyLikeLifecycle((previous, current, reason) => {
+              channel.state = current;
+              stateEmitter.emit(current, {
+                  previous,
+                  current,
+                  reason,
+                  resumed: false,
+              });
+          })
+        : undefined;
     const channel: any = {
         name,
         state: "initialized",
@@ -86,8 +194,14 @@ export const makeFakeChannel = (name: string) => {
         on: (...a: any[]) => stateEmitter.on(...a),
         once: (...a: any[]) => (stateEmitter as any).once(...a),
         off: (...a: any[]) => stateEmitter.off(...a),
-        attach: vi.fn(() => Promise.resolve(null)),
-        detach: vi.fn(() => Promise.resolve()),
+        attach: vi.fn(() => {
+            if (!lifecycle) return Promise.resolve(null);
+            lifecycle.noteAttachRequest();
+            return new Promise((resolve) => lifecycle.attach(resolve));
+        }),
+        detach: vi.fn(() =>
+            lifecycle ? lifecycle.detach() : Promise.resolve(),
+        ),
         publish: vi.fn(() => Promise.resolve()),
         unsubscribe: vi.fn((...a) => messages.off(...a)),
         subscribe: vi.fn((...args: any[]) => {
@@ -122,6 +236,69 @@ export const makeFakeChannel = (name: string) => {
     };
     return channel;
 };
+
+/**
+ * A RealtimeChannel stand-in for the attach patch (it has the library's internal `_attach`), with ably-like detach and
+ * attach. `attach()` goes through `_attach`, which Echo wraps; the server's answers are timed (see AblyLikeLifecycle).
+ */
+export class FakeRealtimeChannel {
+    name: string;
+    authorizing?: boolean;
+    stateEmitter = new FakeEmitter();
+    lifecycle: AblyLikeLifecycle;
+    presence: any;
+    constructor(name: string, options: AblyLikeOptions = {}) {
+        this.name = name;
+        this.lifecycle = new AblyLikeLifecycle(
+            (previous, current, reason) =>
+                this.stateEmitter.emit(current, { previous, current, reason }),
+            options,
+        );
+        this.presence = {
+            unsubscribe: vi.fn(),
+            leave: vi.fn(() => Promise.resolve()),
+            enter: vi.fn(() => Promise.resolve()),
+        };
+    }
+    get state() {
+        return this.lifecycle.state;
+    }
+    get attachCount() {
+        return this.lifecycle.attachCount;
+    }
+    get detachCalls() {
+        return this.lifecycle.detachCalls;
+    }
+    on(...a: any[]) {
+        this.stateEmitter.on(...a);
+    }
+    once(...a: any[]) {
+        (this.stateEmitter as any).once(...a);
+    }
+    off(...a: any[]) {
+        this.stateEmitter.off(...a);
+    }
+    subscribe() {
+        return this.attach();
+    }
+    unsubscribe() {}
+    attach() {
+        if (this.state === "attached") return Promise.resolve(null);
+        this.lifecycle.noteAttachRequest();
+        return new Promise((resolve, reject) =>
+            this._attach(false, null, (e?: unknown, r?: unknown) =>
+                e ? reject(e) : resolve(r),
+            ),
+        );
+    }
+    detach() {
+        return this.lifecycle.detach();
+    }
+    /** the library's internal attach, which Echo wraps */
+    _attach(_force?: boolean, _reason?: unknown, cb?: (err?: unknown) => void) {
+        this.lifecycle.attach(cb);
+    }
+}
 
 export const makeFakeAbly = () => {
     const channels: Record<string, any> = {};

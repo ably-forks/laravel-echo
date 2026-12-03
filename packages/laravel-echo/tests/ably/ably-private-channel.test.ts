@@ -11,7 +11,7 @@ import {
 import { setup, tearDown } from "./setup/sandbox";
 import Echo from "../../src/echo";
 import { MockAuthServer } from "./setup/mock-auth-server";
-import safeAssert, { closeConnection } from "./setup/utils";
+import safeAssert, { closeConnection, recordErrors } from "./setup/utils";
 import { AblyChannel, AblyPrivateChannel } from "../../src/channel";
 
 vi.setConfig({ testTimeout: 20000, hookTimeout: 20000 });
@@ -43,17 +43,23 @@ describe("AblyPrivateChannel", () => {
     afterEach(() => closeConnection(echo));
 
     test("channel subscription", () =>
-        new Promise<void>((resolve) => {
+        new Promise<void>((resolve, reject) => {
             const privateChannel = echo.private("test") as AblyChannel;
+            const errors = recordErrors(privateChannel);
             privateChannel.subscribed(() => {
                 privateChannel.unregisterSubscribed();
-                resolve();
+                safeAssert(
+                    () => expect(errors).toEqual([]),
+                    { resolve, reject },
+                    true,
+                );
             });
         }));
 
     test("Whisper and listen to it", () =>
         new Promise<void>((resolve, reject) => {
             const privateChannel = echo.private("test") as AblyPrivateChannel;
+            const errors = recordErrors(privateChannel);
             privateChannel
                 .subscribed(() => {
                     // a string payload: Ably whispers any data, though the upstream signature types it as a Record
@@ -67,7 +73,10 @@ describe("AblyPrivateChannel", () => {
                 })
                 .listenForWhisper("msg", (data: unknown) => {
                     safeAssert(
-                        () => expect(data).toBe("Hello there jonny!"),
+                        () => {
+                            expect(data).toBe("Hello there jonny!");
+                            expect(errors).toEqual([]);
+                        },
                         { resolve, reject },
                         true,
                     );
