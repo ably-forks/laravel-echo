@@ -6,7 +6,7 @@
  */
 import { AblyAuth } from '../../src/channel/ably/auth';
 import { AblyChannel } from '../../src/channel';
-import { FakeEmitter, makeJwt } from './fake-ably';
+import { FakeEmitter, makeJwt, trackUnhandledRejections } from './fake-ably';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -189,5 +189,29 @@ describe('a join of the same name while the detach of a leave is in flight', () 
         expect(ch.attachCount).toBe(2);
         expect(subscribed).toHaveBeenCalledTimes(1);
         expect(errors).not.toHaveBeenCalled();
+    });
+    test('a leave while a client Echo did not create waits: a fire-and-forget attach() raises no unhandled rejection', async () => {
+        const t = trackUnhandledRejections();
+        try {
+            makeClient();
+            const client = makeClient(false);
+            const first = new AblyChannel(client, 'public:ff', {});
+            const ch: FakeRealtimeChannel = client.channels.get('public:ff');
+            await wait(20);
+            first.unsubscribe();
+            const second = new AblyChannel(client, 'public:ff', {});
+            second.error(jest.fn());
+            ch.attach(); // what ably's own presence.enter() does: no handler, queued behind the pending detach
+            await wait(10);
+            second.unsubscribe(); // left again while waiting: the queued attach is cancelled and rejected
+            ch.detachCalls.shift()?.();
+            await wait(30);
+            ch.detachCalls.shift()?.();
+            await wait(10);
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(t.rejections).toEqual([]);
+        } finally {
+            t.stop();
+        }
     });
 });

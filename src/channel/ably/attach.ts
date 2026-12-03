@@ -148,7 +148,8 @@ export const beforeChannelAttach = (ablyClient, authorize: Function) => {
             const wasAuthorizing = !!this.authorizing;
             const result = internalAttachPromise.apply(this, args);
             const authorizing = wasAuthorizing || !!this.authorizing; // queued, or started a pending authorization
-            if (authorizing && authorizers.has(this.client) && typeof result?.catch === 'function') {
+            // also for a client Echo did not create: its attach waits for a pending detach and can be cancelled
+            if (authorizing && typeof result?.catch === 'function') {
                 result.catch(() => undefined);
             }
             return result;
