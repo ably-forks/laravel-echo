@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * fork (E19; the React counterpart of P-09, option B): server-side rendering with react-dom/server, in Node without
+ * fork: the React counterpart of the Vue and Svelte server-render guards: server-side rendering with react-dom/server, in Node without
  * a DOM, as Inertia's SSR does in the Laravel starter kits. The hooks must not create an Echo instance (so no Ably
  * connection) nor subscribe, whether or not Echo is configured. tests/ssr-hydration.test.ts covers the client side.
  */
@@ -90,7 +90,7 @@ const renderOnServer = (module: Awaited<ReturnType<typeof getModule>>) => {
     return renderToString(createElement(App));
 };
 
-describe("server-side rendering (E19)", () => {
+describe("server-side rendering", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;

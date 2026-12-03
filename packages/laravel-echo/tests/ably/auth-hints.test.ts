@@ -10,8 +10,8 @@ import {
 } from "vite-plus/test";
 import type { MockInstance } from "vite-plus/test";
 /**
- * Once-per-page developer hints on the token request (Phase 08, F-190, F-191):
- * - [provisional: P-08 (a)] the auth endpoint answers with a Pusher-protocol `{auth}` response instead of a token;
+ * Once-per-page developer hints on the token request:
+ * - the auth endpoint answers with a Pusher-protocol `{auth}` response instead of a token;
  * - the connection token request (no channel) is refused with HTTP 403.
  * Both go to console.warn once per page (module state), and the request fails exactly as before.
  */
@@ -33,7 +33,7 @@ import {
     loggedAuthHints,
 } from "../../src/channel/ably/token-request";
 
-// the exact texts, duplicated on purpose (Phase 08 §8.4 and §8.5)
+// the exact texts, duplicated on purpose
 const P08_TEXT =
     '@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response (`{auth: "key:signature"}`) instead of an Ably token. ' +
     "This response comes from Laravel's built-in `ably` broadcaster, which `@ably/laravel-echo` does not support; " +
@@ -139,7 +139,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
         },
     );
 
-    test("[provisional: P-08 (a)] a {auth} 200 response logs the hint once; the request still fails as before", async () => {
+    test("a {auth} 200 response logs the hint once; the request still fails as before", async () => {
         respond(200, { auth: "k:s" });
         const errors: any[] = [];
         for (const channel of [null, "private:a"]) {
@@ -158,7 +158,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
         expect(warnings()).toEqual([P08_TEXT]);
     });
 
-    test("[provisional: P-08 (a)] a requestTokenFn resolving with {auth} logs the same hint (one validation for both sources)", async () => {
+    test("a requestTokenFn resolving with {auth} logs the same hint (one validation for both sources)", async () => {
         const auth = makeAuth({
             requestTokenFn: async () => ({ auth: "k:s", channel_data: "{}" }),
         });
@@ -174,7 +174,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
         ["no auth", {}],
         ["a non-string auth", { auth: 1 }],
         ["null", null],
-    ])("no P-08 hint for %s", async (_name, body) => {
+    ])("no hint for %s", async (_name, body) => {
         respond(200, body);
         await makeAuth()
             .authRequestExecuter.request(null)

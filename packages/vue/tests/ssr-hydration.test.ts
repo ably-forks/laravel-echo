@@ -1,5 +1,5 @@
 /**
- * fork (P-09, option B; F-206): the client side of server-side rendering, in the browser (jsdom). The composables
+ * fork: the client side of server-side rendering, in the browser (jsdom). The composables
  * detect the server render by Vue's SSR context, not by a missing `window`: renderToString creates no Echo
  * instance here although `window` exists, and hydration then subscribes exactly once, as a client-only mount does.
  * tests/ssr.test.ts renders in Node without a DOM.
@@ -51,7 +51,7 @@ vi.mock("@ably/laravel-echo", () => {
 
 const getModule = async () => import("../src/index");
 
-describe("hydrating server-rendered markup (P-09, option B)", () => {
+describe("hydrating server-rendered markup", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;

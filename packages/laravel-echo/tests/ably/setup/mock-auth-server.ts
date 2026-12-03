@@ -36,7 +36,7 @@ type channels = Array<string>;
  *   request, and dropped from the capability on a renewal;
  * - private and presence channels are denied (403) when there is no user: a guest gets public channels only.
  * `getSignedTokenWithoutGuestId` is not the broadcaster: it models a custom auth endpoint that signs a request without a
- * user with no clientId (the null-clientId paths Echo still supports, F-182).
+ * user with no clientId (the null-clientId paths Echo still supports).
  * Use a `tokenExpiry` of at least 30 s when testing renewals: Ably asks a connected client to re-authorize 30 s before
  * the token expires, so a token of 30 s or less is always inside that window and renews in a loop, by design, in both
  * modes. Short-TTL suites that rely on a renewal returning the same claims set `renewalMode = 'reuse'` explicitly.

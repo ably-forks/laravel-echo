@@ -1,9 +1,9 @@
 /**
  * The fork's additions, type-checked from the package's root entry as consumers import it
  * (`@ably/laravel-echo-react`, resolved through package.json `exports` to dist/index.d.ts). Unlike
- * upstream-usage.ts, this file is fork-only: `broadcaster` may be omitted (the native Ably connector, P-02), the
- * Ably options of the core are accepted, and echo() exposes the core's Echo.onConnectionChange (P-03) and
- * visibility-aware leaveChannel (P-04).
+ * upstream-usage.ts, this file is fork-only: `broadcaster` may be omitted (the native Ably connector), the
+ * Ably options of the core are accepted, and echo() exposes the core's Echo.onConnectionChange and
+ * visibility-aware leaveChannel.
  */
 /* oxlint-disable no-console -- the README's usage logs the payloads */
 import {

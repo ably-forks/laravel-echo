@@ -1,11 +1,11 @@
 /**
- * F-048 / E-06: AblyConnector.connect() runs from the base Connector constructor, before the subclass's own field
+ * AblyConnector.connect() runs from the base Connector constructor, before the subclass's own field
  * initializers. With ES2022 class fields (define semantics) a plain field declaration would reset what connect()
  * assigned to undefined right after super(). This checks the real ESM bundle, so it needs `pnpm run build` first
  * (bundles project). No network: autoConnect is off and the token function is never called.
  *
  * Runtime checks only: a static check for a bare `ably;` field would also match AblyChannel's, which is safe (its
- * constructor assigns it after super()). Probe (Phase 03): with `useDefineForClassFields: true` and `ably`/`ablyAuth`
+ * constructor assigns it after super()). Probe: with `useDefineForClassFields: true` and `ably`/`ablyAuth`
  * not `declare`d, both tests fail; with `declare` they pass.
  */
 import { describe, expect, test } from "vite-plus/test";
@@ -13,7 +13,7 @@ import Echo from "../../dist/echo.js";
 
 const requestTokenFn = async () => ({ token: "never-used" });
 
-describe("class fields in dist/echo.js (F-048)", () => {
+describe("class fields in dist/echo.js", () => {
     test("the fields connect() assigns survive the subclass constructor", () => {
         const echo = new Echo({
             broadcaster: "ably",
@@ -31,7 +31,7 @@ describe("class fields in dist/echo.js (F-048)", () => {
             connected: expect.any(Function),
             interrupted: expect.any(Function),
         });
-        // the initialised fields are set too (after connect(), F-049)
+        // the initialised fields are set too (after connect())
         expect(connector.channels).toEqual({});
         expect(connector.channelsReattachedByAuth).toBe(false);
         echo.disconnect();

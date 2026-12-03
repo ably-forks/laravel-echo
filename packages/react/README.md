@@ -132,6 +132,8 @@ With Ably, the status comes from Ably's connection state, mapped as in [`@ably/l
 
 `useConnectionStatus` and `useSocketId` subscribe through `echo().onConnectionChange()`, so they keep working after `echo().connect()`. As upstream, they stay on the Echo instance they started with if you call `configureEcho()` again.
 
+**Logout.** Like upstream, there is nothing to call: log out by navigating to a page that doesn't mount the channel hooks, as the Laravel starter kits do (they redirect to `/`). The hooks leave their channels when their component unmounts, and the next page subscribes as the new identity. Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while hooks are mounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
+
 ### `useSocketId`
 
 `useSocketId` returns the socket ID that Echo sends as the `X-Socket-Id` header. It is `undefined` until the connection is up, and updates when it changes:
@@ -244,6 +246,15 @@ Without a bundler, load the scripts in this order: the `@ably/laravel-echo` IIFE
 ```
 
 The file is also exported as `@ably/laravel-echo-react/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`.
+
+## Laravel starter kits (Inertia)
+
+This applies to the Laravel React starter kit (Inertia 3), which server-renders pages by default.
+
+1. **Install the Ably packages, not the Laravel ones.** `php artisan install:broadcasting` installs `laravel-echo`, `pusher-js` and `@laravel/echo-react`, and writes `import { configureEcho } from "@laravel/echo-react"`. Install `@ably/laravel-echo` and `@ably/laravel-echo-react` instead, and import from `@ably/laravel-echo-react`. To keep the generated import, you can alias the adapter, `"@laravel/echo-react": "npm:@ably/laravel-echo-react@^2"` (and install `@ably/laravel-echo` too). This was tried with local packages only, so check it once 2.0.0 is published. Don't alias only `laravel-echo`: the upstream adapters bundle their own Echo.
+2. **Call `configureEcho` once, after the imports in `resources/js/app.tsx`**, where `install:broadcasting` puts it. `configureEcho({ broadcaster: "ably" })`, as the installer writes it, works too. That file is also the server-render entry, so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or hook.
+3. **Put always-on hooks in `layouts/app-layout.tsx`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Hooks in a page leave their channels when the page unmounts.
+4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-inertia-ssr-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the hooks unmount and leave.
 
 ## Server-side rendering (Inertia SSR and others)
 

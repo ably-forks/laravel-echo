@@ -130,6 +130,8 @@ With Ably, the status comes from Ably's connection state, mapped as in [`@ably/l
 
 `useConnectionStatus` and `useSocketId` subscribe through `echo().onConnectionChange()`, so they keep working after `echo().connect()`. As upstream, they stay on the Echo instance they started with if you call `configureEcho()` again.
 
+**Logout.** Like upstream, there is nothing to call: log out by navigating to a page that doesn't mount the channel runes, as the Laravel starter kits do (they redirect to `/`). The runes leave their channels when their component is destroyed, and the next page subscribes as the new identity. Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while components that use the runes are mounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
+
 ### `useSocketId`
 
 `useSocketId` returns a function that returns the socket ID that Echo sends as the `X-Socket-Id` header. It is `undefined` until the connection is up, and updates when it changes:
@@ -258,6 +260,15 @@ This build is for pages without a bundler only; with a bundler, import the packa
 ```
 
 The file is also exported as `@ably/laravel-echo-svelte/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`. It does include the Svelte runtime internals that the compiled runes import (about 20 kB minified), because the global `Svelte` does not expose them.
+
+## Laravel starter kits (Inertia)
+
+This applies to the Laravel Svelte starter kit (Inertia 3), which server-renders pages by default.
+
+1. **Install the Ably packages and add `configureEcho` by hand.** `php artisan install:broadcasting` only recognises React and Vue. For a Svelte kit it installs `laravel-echo` and `pusher-js` and copies a Pusher-style `resources/js/echo.js` that nothing imports. Ignore or delete both. Install `@ably/laravel-echo` and `@ably/laravel-echo-svelte`, and add `configureEcho` to `resources/js/app.ts` after the imports yourself.
+2. **Call `configureEcho` once.** `configureEcho({})` is enough with Ably (`configureEcho({ broadcaster: "ably" })` works too). `app.ts` is also the server-render entry (Inertia 3 generates it), so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or rune.
+3. **Put always-on runes in `layouts/AppLayout.svelte`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Runes in a page leave their channels when the page is destroyed.
+4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-sveltekit-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the runes unmount and leave.
 
 ## Server-side rendering (SvelteKit and others)
 

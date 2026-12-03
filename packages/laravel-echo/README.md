@@ -63,7 +63,7 @@ Don't use Ably's own auth options (`authUrl`, `authCallback`, `key`, …): Echo 
 
 Then build your assets, for example with `npm run dev`.
 
-**Login and logout without a page reload.** Echo switches to the new user, or to a guest, without a page reload. As part of logout, call `window.Echo.connect()` (then subscribe to your channels again) or `window.Echo.disconnect()`: otherwise the page keeps the old user's channel access until its token expires. See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#login-user-switch-and-logout-in-the-same-page) for login, user switches, other open tabs and your own Ably client.
+**Login and logout without a page reload.** Echo switches to the new user, or to a guest, without a page reload. Like upstream Echo with Pusher or Reverb, it does nothing on logout: the old user keeps the page's channels until the next token renewal (at most `token_expiry`, 8 hours by default), then Echo switches the connection to a guest. With the React, Vue or Svelte hooks, log out by navigating to a page that doesn't mount them, as the starter kits do (they redirect to `/`). Without the hooks, a full page load needs nothing; otherwise call `window.Echo.connect()` after the logout request completes. See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the details and the warning about calling `leaveAllChannels()`, `disconnect()` or `connect()` while hooks are mounted, and [login, user switches, other tabs and your own Ably client](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#login-user-switch-and-logout-in-the-same-page).
 
 ## Connection status
 
@@ -222,7 +222,7 @@ The hint starts with `@ably/laravel-echo: the auth endpoint refused the connecti
 2. **A middleware on the broadcasting auth route denied the request.**
 3. **The token that Echo presented could not be re-signed**, for example a malformed token or one from another app. This is rare.
 
-A stale CSRF token gives a 419, not a 403: refresh the CSRF token, then call `window.Echo.connect()` (see [CSRF tokens and 419 errors](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#csrf-tokens-and-419-errors)).
+A 419, not a 403, means your auth route runs CSRF middleware and the CSRF token that Echo sent is outdated (Laravel's default broadcasting routes don't check it): refresh the CSRF token before you create Echo, or reload the page (see [CSRF tokens and 419 errors](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#csrf-tokens-and-419-errors)).
 
 **The built-in driver can be active although `ably/laravel-broadcaster` is installed** when the package's service provider is not registered, or registered too late:
 

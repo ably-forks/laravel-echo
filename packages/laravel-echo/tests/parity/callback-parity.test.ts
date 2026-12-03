@@ -124,7 +124,7 @@ describe.each(OPS)("$name callback parity", (op) => {
         expect(op.call(echoChannel, () => undefined)).toBe(echoChannel);
     });
 
-    // ---- regression guards for T1–T3: .then(() => cb(null)).catch(err => cb(err)) re-invoked callbacks ----
+    // ---- regression guards: .then(() => cb(null)).catch(err => cb(err)) re-invoked callbacks ----
 
     test("success + callback throws: callback NOT re-invoked with its own exception", async () => {
         const { echoChannel } = op.make();

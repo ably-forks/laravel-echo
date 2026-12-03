@@ -1,6 +1,6 @@
 import { vi, describe, test, expect } from "vite-plus/test";
 /**
- * Patched _attach (beforeChannelAttach): callers queued while a channel is authorizing (review P1, T18, CodeRabbit CR-3).
+ * Patched _attach (beforeChannelAttach): callers queued while a channel is authorizing.
  * They settle with the outcome of that authorization and ATTACH. One of them can be ably's own fire-and-forget
  * attach(): v3 presence.enter()/update() on an 'initialized' channel calls channel.attach() without a handler, so a
  * queued attach() promise must never become an unhandled rejection, while a caller that awaits it gets the error.
@@ -89,7 +89,7 @@ const outcomeOf = (p: Promise<any>): Promise<{ state: string; error?: any }> =>
 const flushUnhandledRejections = () =>
     new Promise((resolve) => setImmediate(resolve));
 
-describe("T18 / CR-3 patched _attach: callers queued while authorizing", () => {
+describe("patched _attach: callers queued while authorizing", () => {
     test("authorization succeeds, the ATTACH fails: an awaited queued attach() is rejected, a fire-and-forget one raises nothing", async () => {
         const t = trackUnhandledRejections();
         try {
@@ -192,7 +192,7 @@ describe("T18 / CR-3 patched _attach: callers queued while authorizing", () => {
         },
     );
 
-    test("authorization and ATTACH succeed: the queued attach resolves (P1)", async () => {
+    test("authorization and ATTACH succeed: the queued attach resolves", async () => {
         const { client } = makeClient();
         const ch: any = client.channels.get("presence:ok");
         const first = ch.attach();

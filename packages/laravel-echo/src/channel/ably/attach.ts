@@ -7,7 +7,7 @@ import type {
 
 /**
  * The internal flags Echo keeps on an Ably channel: `authorizing` while the patched _attach waits for the pre-attach
- * authorize, and `cancelAuthorizedAttach` when Echo left the channel meanwhile (T17).
+ * authorize, and `cancelAuthorizedAttach` when Echo left the channel meanwhile.
  */
 export type PatchedRealtimeChannel = AblyRealtimeChannel & {
     authorizing?: boolean;
@@ -103,7 +103,7 @@ export const beforeChannelAttach = (
             return;
         }
         if (this.authorizing) {
-            (this._pendingAttachCbs ??= []).push(errCallback); // P1: don't drop, settle after authorize
+            (this._pendingAttachCbs ??= []).push(errCallback); // don't drop, settle after authorize
             return;
         }
         this.authorizing = true;
@@ -113,7 +113,7 @@ export const beforeChannelAttach = (
             settled = true;
             this.authorizing = false;
             if (this.cancelAuthorizedAttach) {
-                // T17: Echo left the channel while it was authorizing; don't attach it now
+                // Echo left the channel while it was authorizing; don't attach it now
                 this.cancelAuthorizedAttach = false;
                 error =
                     error ??
@@ -123,7 +123,7 @@ export const beforeChannelAttach = (
             }
             // Callers queued meanwhile settle with this attempt's outcome. Their attach() promises already have a
             // rejection handler (see the attach() wrapper below), so an ably-internal fire-and-forget attach()
-            // (presence.enter/update on an 'initialized' channel, RTP8d) can't become an unhandled rejection (T18).
+            // (presence.enter/update on an 'initialized' channel, RTP8d) can't become an unhandled rejection.
             const pending = this._pendingAttachCbs ?? [];
             this._pendingAttachCbs = [];
             if (error) {
@@ -168,7 +168,7 @@ export const beforeChannelAttach = (
             authorizeChannel(this, done);
         } catch (e) {
             if (settled) throw e; // thrown after done() ran (e.g. by the library's attach): surface it, as before
-            done(e as Error); // T8: a sync throw must not leave `authorizing` stuck
+            done(e as Error); // a sync throw must not leave `authorizing` stuck
         }
     }
     prototype._attach = customInternalAttach;
@@ -176,7 +176,7 @@ export const beforeChannelAttach = (
     // An attach() called while its channel authorizes is queued (above), and one that starts an authorization waits
     // for it. Give either promise a rejection handler before returning it: callers that await it still get the
     // rejection, but a caller that ignores it, like ably's own presence.enter/update on an 'initialized' or
-    // 'detached' channel, can't raise an unhandled rejection (T18).
+    // 'detached' channel, can't raise an unhandled rejection.
     const internalAttachPromise = prototype.attach;
     if (typeof internalAttachPromise === "function") {
         prototype.attach = function attach(

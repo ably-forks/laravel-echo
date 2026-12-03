@@ -8,8 +8,8 @@ import {
 } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 /**
- * AblyConnector.connect(): library resolution (single install), legacy host-option mapping (R5) and the
- * failed-connection re-attach latch (R3). No network: clients are created with autoConnect: false or faked.
+ * AblyConnector.connect(): library resolution (single install), legacy host-option mapping and the
+ * failed-connection re-attach latch. No network: clients are created with autoConnect: false or faked.
  */
 import * as AblyDevice from "@ably/pubsub-device";
 
@@ -72,7 +72,7 @@ describe("single install: Echo uses its own @ably/pubsub-device", () => {
     });
 });
 
-describe("P4: Echo-only options are kept out of the Ably client options", () => {
+describe("Echo-only options are kept out of the Ably client options", () => {
     test("createClient gets every Ably option and none of the Echo-only keys; Echo keeps its own options", () => {
         const createClient = vi.mocked(AblyDevice.createClient);
         createClient.mockClear();
@@ -138,7 +138,7 @@ describe("P4: Echo-only options are kept out of the Ably client options", () => 
         echo.disconnect();
     });
 
-    test("F-342: a caller-supplied agents object is not mutated, and its agents still reach the client", () => {
+    test("a caller-supplied agents object is not mutated, and its agents still reach the client", () => {
         const createClient = vi.mocked(AblyDevice.createClient);
         createClient.mockClear();
         const agents = { "my-app": "1.2.3" };
@@ -164,7 +164,7 @@ describe("P4: Echo-only options are kept out of the Ably client options", () => 
     });
 });
 
-describe("R5: environment / realtimeHost / restHost are mapped to endpoint", () => {
+describe("environment / realtimeHost / restHost are mapped to endpoint", () => {
     beforeEach(() => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
     });
@@ -308,7 +308,7 @@ describe("E5: MAU hints only for 40161, 40168 and 40167, once per code", () => {
     });
 });
 
-describe("R3: re-attach channels after the connection failed (installed from connect(), so options.client is covered)", () => {
+describe("re-attach channels after the connection failed (installed from connect(), so options.client is covered)", () => {
     const makeClient = () => {
         const connection = new FakeEmitter();
         const fake: any = {
@@ -391,7 +391,7 @@ describe("R3: re-attach channels after the connection failed (installed from con
     });
 });
 
-describe("P3: options.client (no AblyAuth)", () => {
+describe("options.client (no AblyAuth)", () => {
     test("private(), join() and leaveChannel() do not throw", () => {
         const fake: any = {
             ...makeFakeAbly(),
@@ -409,7 +409,7 @@ describe("P3: options.client (no AblyAuth)", () => {
     });
 });
 
-describe("P6: encryptedPrivate()", () => {
+describe("encryptedPrivate()", () => {
     test("throws a clear error for the Ably broadcaster", () => {
         const echo = new Echo({ ...baseOptions });
         expect(() => echo.encryptedPrivate("p6")).toThrow(
@@ -422,7 +422,7 @@ describe("P6: encryptedPrivate()", () => {
     });
 });
 
-describe("P7: connect() called again", () => {
+describe("connect() called again", () => {
     const makeClient = (): any => ({
         ...makeFakeAbly(),
         connection: new FakeEmitter(),
@@ -492,7 +492,7 @@ describe("P7: connect() called again", () => {
         echo.connect();
         echo.connect();
         expect(client.close).not.toHaveBeenCalled();
-        // one re-attach latch listener and one connection status listener (Phase 06) per event
+        // one re-attach latch listener and one connection status listener per event
         expect(client.connection.events["failed"]).toHaveLength(2);
         expect(client.connection.events["connected"]).toHaveLength(2);
         // the remaining pair belongs to the current connector, so recovery still works

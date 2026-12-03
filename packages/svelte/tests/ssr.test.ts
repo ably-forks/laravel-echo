@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Server rendering (fork, P-09): the runes ship compiled for the client, so during svelte/server's render() they
+ * Server rendering (fork): the runes ship compiled for the client, so during svelte/server's render() they
  * must neither create Echo (no Ably connection), nor subscribe, nor run $effect (effect_orphan), nor touch window.
  */
 import { render } from "svelte/server";
@@ -13,7 +13,7 @@ vi.mock("@ably/laravel-echo", () => ({
     }),
 }));
 
-describe("server rendering (P-09)", () => {
+describe("server rendering", () => {
     beforeEach(() => {
         vi.resetModules();
         vi.clearAllMocks();

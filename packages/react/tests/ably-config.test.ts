@@ -1,6 +1,6 @@
 /**
- * configureEcho() with the real core (fork, Phase 11): the native Ably default (D-08, P-02) and a custom connector
- * class (F-098). Every Ably case uses `autoConnect: false` and a `requestTokenFn`, so nothing connects.
+ * configureEcho() with the real core (fork): the native Ably default and a custom connector
+ * class. Every Ably case uses `autoConnect: false` and a `requestTokenFn`, so nothing connects.
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -31,7 +31,7 @@ describe("configureEcho with the real core (fork)", () => {
         instance.disconnect();
     });
 
-    it("passes a custom connector class through without the ably defaults (F-098)", async () => {
+    it("passes a custom connector class through without the ably defaults", async () => {
         const { configureEcho, echo } = await getModule();
 
         class CustomConnector {

@@ -1,7 +1,7 @@
 /**
- * Hook behaviour with the native Ably connector (fork, Phase 11): connection status and socket id through
- * Echo.onConnectionChange, also across a connector replacement (F-075, F-096), the notification round-trip (F-057),
- * presence callbacks (F-097) and model event names. The core is mocked with Ably naming: bare channel names, a
+ * Hook behaviour with the native Ably connector (fork): connection status and socket id through
+ * Echo.onConnectionChange, also across a connector replacement, the notification round-trip,
+ * presence callbacks and model event names. The core is mocked with Ably naming: bare channel names, a
  * base64url JSON socket id and Echo's connection-change registry.
  */
 import { act, renderHook } from "@testing-library/react";
@@ -75,7 +75,7 @@ vi.mock("@ably/laravel-echo", () => {
 
                 return () => listeners.delete(callback);
             }),
-            // the hooks must not subscribe here: Echo.connect() replaces the connector (F-075)
+            // the hooks must not subscribe here: Echo.connect() replaces the connector
             connector: { onConnectionChange: vi.fn(() => () => {}) },
             // what Echo's registry does on a connection change, and once when Echo.connect() swaps the connector
             __emit: (next: Status, nextSocketId?: string) => {
@@ -152,7 +152,7 @@ describe("hooks with the native Ably connector (fork)", () => {
             expect(instance.__listeners.size).toBe(0);
         });
 
-        it("still updates after Echo.connect() swaps the connector (F-075)", async () => {
+        it("still updates after Echo.connect() swaps the connector", async () => {
             const module = await getModule();
 
             module.configureEcho({});
@@ -211,7 +211,7 @@ describe("hooks with the native Ably connector (fork)", () => {
     });
 
     describe("useSocketId", () => {
-        it("is undefined until the connection is up, then the base64url JSON socket id (F-064)", async () => {
+        it("is undefined until the connection is up, then the base64url JSON socket id", async () => {
             const module = await getModule();
 
             module.configureEcho({});
@@ -235,7 +235,7 @@ describe("hooks with the native Ably connector (fork)", () => {
             ).toEqual({ connectionKey: "key-1", clientId: "user-7" });
         });
 
-        it("changes on reconnect and when Echo.connect() swaps the connector (F-096)", async () => {
+        it("changes on reconnect and when Echo.connect() swaps the connector", async () => {
             const module = await getModule();
 
             module.configureEcho({});
@@ -269,7 +269,7 @@ describe("hooks with the native Ably connector (fork)", () => {
         });
     });
 
-    describe("useEchoNotification (F-057)", () => {
+    describe("useEchoNotification", () => {
         it("round-trips notifications with dotted and backslashed type names", async () => {
             const module = await getModule();
 
@@ -343,7 +343,7 @@ describe("hooks with the native Ably connector (fork)", () => {
         });
     });
 
-    describe("useEchoPresence (F-097)", () => {
+    describe("useEchoPresence", () => {
         it("forwards here, joining, leaving and whisper to the presence channel unchanged", async () => {
             const module = await getModule();
 

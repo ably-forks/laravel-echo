@@ -192,7 +192,7 @@ export const makeJwt = (
  * The connection starts `initialized`, with no `key` or `id` (set them as a test needs). `connection.transition()`
  * sets `state` and then emits `(current, { previous, current, reason })`, as ably does. `client.connect()` moves
  * to `connecting` synchronously, so a `connecting` emitted from inside a `failed` listener is nested, as with
- * ably-js (F-172).
+ * ably-js.
  */
 export const makeFakeAblyClient = (clientId?: string | null) => {
     const connection: any = new FakeEmitter();

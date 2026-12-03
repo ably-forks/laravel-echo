@@ -7,7 +7,7 @@ import {
     afterEach,
 } from "vite-plus/test";
 /**
- * subscribe() rejections and error() listeners: forward what no state change or attach() reported, once (review T4).
+ * subscribe() rejections and error() listeners: forward what no state change or attach() reported, once.
  */
 import { AblyChannel, AblyPresenceChannel } from "../../src/channel";
 import {
@@ -110,7 +110,7 @@ describe("an older state-change error does not hide a new attach attempt failure
     });
 });
 
-describe("T4 still holds: one reported failure is not repeated per subscription", () => {
+describe("still holds: one reported failure is not repeated per subscription", () => {
     test("an attach failure reported by the state change (same code and message) is not forwarded again", async () => {
         const ably = makeFakeAbly();
         const fake = ably.channels.get("public:deny");

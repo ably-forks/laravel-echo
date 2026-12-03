@@ -22,7 +22,7 @@ const guardedEnvVariables = (names: string[]): Record<string, string> =>
     );
 
 /*
- * fork (D-03): @ably/laravel-echo is a peer dependency and @ably/pubsub-device comes with it, so no build
+ * fork: @ably/laravel-echo is a peer dependency and @ably/pubsub-device comes with it, so no build
  * (ESM, CJS or IIFE) bundles either of them. The IIFE reads the core IIFE's global `Echo`.
  */
 const isAblyExternal = (id: string): boolean =>
@@ -82,7 +82,7 @@ const config: UserConfig = (() => {
                 entry: resolve(import.meta.dirname, "src/index.ts"),
                 formats: ["es", "cjs"],
                 fileName: (format, entryName) => {
-                    // fork (F-333): .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
+                    // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
                     return `${entryName}.${format === "es" ? "js" : "common.cjs"}`;
                 },
             },

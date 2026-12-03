@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 /**
- * The X-Socket-Id request interceptors (Phase 06, test 16; F-064, F-252): none of them sends a header before the
+ * The X-Socket-Id request interceptors: none of them sends a header before the
  * connection has a socket id. The Turbo one had no guard (upstream bug too), so `X-Socket-Id: undefined` reached
  * laravel-broadcaster, whose toOthers() then throws. Runs in the jsdom `unit` project, with the native Ably connector
  * on a fake client (no network).

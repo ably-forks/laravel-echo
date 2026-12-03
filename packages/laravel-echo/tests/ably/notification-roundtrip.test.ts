@@ -1,5 +1,5 @@
 /**
- * F-057: AblyChannel inherits upstream's notification() and stopListeningForNotification(callback). The dotted
+ * AblyChannel inherits upstream's notification() and stopListeningForNotification(callback). The dotted
  * notification event must reach Ably as the un-namespaced Laravel class name, and removal must be per callback.
  * No network: Ably runs on tests/parity/fake-ably.ts.
  */
@@ -28,7 +28,7 @@ const setup = () => {
     return { channel, fake, deliver };
 };
 
-describe("notification() round trip (F-057)", () => {
+describe("notification() round trip", () => {
     test("notification(cb) subscribes to the formatted BroadcastNotificationCreated event", () => {
         const { channel, fake, deliver } = setup();
         const cb = vi.fn();

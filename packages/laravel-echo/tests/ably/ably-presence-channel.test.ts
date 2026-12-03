@@ -37,7 +37,7 @@ describe("AblyPresenceChannel", () => {
     let otherAuthServer: MockAuthServer;
     let echo: Echo<"ably">;
     let others: Echo<"ably">[] = [];
-    // Diagnostics only (F-531): the Ably log tail and presence state reported when a presence wait times out.
+    // Diagnostics only: the Ably log tail and presence state reported when a presence wait times out.
     let logTail: ReturnType<typeof createAblyLogTail>;
 
     beforeAll(async () => {
@@ -72,7 +72,7 @@ describe("AblyPresenceChannel", () => {
     /**
      * joining(), here() and leaving() report other members, as upstream's Pusher connector does for its own joins and
      * leaves too. A client's own enter is not a reliable event here: the server can fold it into the presence sync as
-     * `present`, and ably-js then drops the ENTER (F-530). So these tests wait until this client is attached and its
+     * `present`, and ably-js then drops the ENTER. So these tests wait until this client is attached and its
      * own membership has synced, then join the channel from a second client as another member, OTHER.
      */
     const joinAsOther = async (

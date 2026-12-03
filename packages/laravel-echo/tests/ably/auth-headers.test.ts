@@ -1,5 +1,5 @@
 /**
- * AblyConnector.setOptions copies `auth` / `userAuthentication` and their headers (E-07, F-046): the bearer and CSRF
+ * AblyConnector.setOptions copies `auth` / `userAuthentication` and their headers: the bearer and CSRF
  * headers never land in the caller's object, in another connector, or in upstream's static `_defaultOptions`, so a
  * logout (`bearerToken = null` + `connect()`) or a second Echo instance cannot send a previous user's token.
  *
@@ -123,7 +123,7 @@ describe("auth headers (ably connector)", () => {
         expect(opts.auth.headers).toEqual({ Authorization: "Basic xyz" });
     });
 
-    test("an explicit caller Authorization header plus bearerToken: the bearer wins, as in upstream (VC-02)", () => {
+    test("an explicit caller Authorization header plus bearerToken: the bearer wins, as in upstream", () => {
         const opts = make({
             auth: { headers: { Authorization: "Basic xyz", "X-A": "1" } },
             userAuthentication: { headers: { Authorization: "Basic xyz" } },
@@ -178,7 +178,7 @@ describe("auth headers (ably connector)", () => {
         );
     });
 
-    test("connector A with a bearer token, then B without: B has no Authorization (F-046)", () => {
+    test("connector A with a bearer token, then B without: B has no Authorization", () => {
         const a = new Echo(make({ bearerToken: "A" }));
         const b = new Echo(make());
 
@@ -214,7 +214,7 @@ describe("auth headers (ably connector)", () => {
         expect(echo.connector.options.auth.headers["X-A"]).toBe("1");
     });
 
-    // ported from the 1.x test (F-308)
+    // ported from the 1.x test
     test("auth given without headers gets the bearer and CSRF headers on the copy", () => {
         const opts = make({ auth: {}, bearerToken: "A", csrfToken: "tok" });
         const echo = new Echo(opts);
