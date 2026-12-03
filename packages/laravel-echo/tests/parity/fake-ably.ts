@@ -295,7 +295,13 @@ export class FakeRealtimeChannel {
         return this.lifecycle.detach();
     }
     /** the library's internal attach, which Echo wraps */
+    /** set to make the next internal attaches fail, as ably reports a refused attach */
+    failAttachWith: unknown = null;
     _attach(_force?: boolean, _reason?: unknown, cb?: (err?: unknown) => void) {
+        if (this.failAttachWith) {
+            cb?.(this.failAttachWith);
+            return;
+        }
         this.lifecycle.attach(cb);
     }
 }

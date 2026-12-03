@@ -167,4 +167,50 @@ describe("a join of the same name while the leave's detach is in flight", () => 
             t.stop();
         }
     });
+    test("a failing attach on a client Echo did not create: an awaiting caller handles it and no second report is raised", async () => {
+        const t = trackUnhandledRejections();
+        try {
+            makeClient();
+            const client = makeClient(false);
+            const first = new AblyChannel(client, "public:fail", {});
+            const ch: any = client.channels.get("public:fail");
+            await wait(20);
+            first.unsubscribe();
+            const second = new AblyChannel(client, "public:fail", {});
+            second.error(() => undefined);
+            const caught = vi.fn();
+            const awaited = ch.attach().catch(caught); // queued behind the detach and awaited
+            ch.failAttachWith = new Error("attach refused");
+            ch.detachCalls.shift()();
+            await awaited;
+            await wait(30);
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(caught).toHaveBeenCalledTimes(1);
+            expect(t.rejections).toEqual([]);
+        } finally {
+            t.stop();
+        }
+    });
+
+    test("a failing attach on a client Echo did not create that nobody handles still raises its unhandled rejection", async () => {
+        const t = trackUnhandledRejections();
+        try {
+            makeClient();
+            const client = makeClient(false);
+            const first = new AblyChannel(client, "public:fail2", {});
+            const ch: any = client.channels.get("public:fail2");
+            await wait(20);
+            first.unsubscribe();
+            const second = new AblyChannel(client, "public:fail2", {});
+            second.error(() => undefined);
+            void ch.attach(); // fire and forget, queued behind the detach
+            ch.failAttachWith = new Error("attach refused");
+            ch.detachCalls.shift()();
+            await wait(30);
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(t.rejections).toHaveLength(1);
+        } finally {
+            t.stop();
+        }
+    });
 });
