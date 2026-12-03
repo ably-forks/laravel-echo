@@ -12,7 +12,7 @@ import { FakeRealtimeChannel, makeJwt } from "./fake-ably";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const makeClient = () => {
+const makeClient = (ownedByEcho = true) => {
     const channels: Record<string, FakeRealtimeChannel> = {};
     const client: any = {
         channels: {
@@ -40,7 +40,9 @@ const makeClient = () => {
         auth: { headers: {} },
         requestTokenFn: async () => ({ token: makeJwt({}) }),
     } as unknown as AblyOptions); // partial options: the AblyAuth paths under test read only these
-    auth.enableAuthorizeBeforeChannelAttach();
+    if (ownedByEcho) {
+        auth.enableAuthorizeBeforeChannelAttach();
+    }
     return client;
 };
 
@@ -114,5 +116,27 @@ describe("a join of the same name while the leave's detach is in flight", () => 
         await wait(30);
         expect(ch.attachCount).toBe(2);
         expect(subscribed).toHaveBeenCalledTimes(1);
+    });
+    test("a client that Echo did not create (options.client) waits for the detach too", async () => {
+        makeClient(); // patches the shared channel prototype, as an Echo-created client does
+        const client = makeClient(false); // no pre-attach authorize registered for this one
+        const first = new AblyChannel(client, "public:own", {});
+        const ch: FakeRealtimeChannel = client.channels.get("public:own");
+        await wait(20);
+        expect(ch.attachCount).toBe(1);
+
+        first.unsubscribe();
+        const second = new AblyChannel(client, "public:own", {});
+        const subscribed = vi.fn();
+        const errors = vi.fn();
+        second.subscribed(subscribed).error(errors);
+        await wait(20);
+        expect(ch.attachCount).toBe(1); // the second attach has not been sent: the detach is still pending
+
+        ch.detachCalls.shift()!();
+        await wait(30);
+        expect(ch.attachCount).toBe(2);
+        expect(subscribed).toHaveBeenCalledTimes(1);
+        expect(errors).not.toHaveBeenCalled();
     });
 });
