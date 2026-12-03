@@ -129,6 +129,8 @@ Login, user switches and logout without a page reload, other open tabs, CSRF tok
 
 Presence callbacks also work as in 1.1, which differs from upstream Echo with Pusher or Reverb: `here()` is called on every change of the member list (enter, update or leave) with the current list, not once with the initial list at join, and `joining()` and `leaving()` can also fire for your own client. Compare the member's `id` with your own to skip it.
 
+Presence members are per connection, so a user with several connections (for example two browser tabs) appears once for each of them. `joining()` and `leaving()` fire for every connection, and `here()` lists the user once per connection, whereas Pusher and Reverb report each user once. To get per-user behaviour, keep a set of `connectionId` values per `clientId`, filled from the second argument of `joining()` and `leaving()` (`metaData.clientId` and `metaData.connectionId`), and act only when the set goes from empty to non-empty or back (`joining()` also fires for updates, so a plain counter would over-count), and de-duplicate the array passed to `here()` by your own member id. This behaviour is kept and tracked in https://github.com/ably-forks/laravel-echo/issues/85.
+
 ### Rolling back to 1.1
 
 Roll back both packages together: `@ably/laravel-echo` 1.1.x with laravel-broadcaster 1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). Restore the MAU option on the server if your Ably account is MAU-billed, as described in the 1.1 section below.
