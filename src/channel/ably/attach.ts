@@ -32,12 +32,23 @@ export const beforeChannelAttach = (ablyClient, authorize: Function) => {
     if (!probeExisted) {
         ablyClient.channels.release?.(PROBE_CHANNEL); // the probe was only needed to reach the prototype
     }
+    patchPrototype(prototype, true);
+};
+
+/**
+ * Patches a RealtimeChannel prototype once: its `_attach` waits for a detach that Echo started when it left the
+ * channel, and (for clients Echo registered an authorizer for) authorizes first. A client Echo did not create is
+ * otherwise untouched: only an Echo-set `pendingDetach` makes its attach wait.
+ */
+const patchPrototype = (prototype: any, warn: boolean) => {
     if (patchedPrototypes.has(prototype)) {
         return;
     }
     const internalAttach = prototype._attach;
     if (isNullOrUndefined(internalAttach)) {
-        console.warn('Failed to enable authorize for pre-attach, please check for right library version');
+        if (warn) {
+            console.warn('Failed to enable authorize for pre-attach, please check for right library version');
+        }
         return;
     }
     function customInternalAttach(forceReattach, attachReason, errCallback) {
@@ -57,7 +68,10 @@ export const beforeChannelAttach = (ablyClient, authorize: Function) => {
                 if (this.cancelAuthorizedAttach) {
                     // Echo left the channel again while waiting; don't attach it now
                     this.cancelAuthorizedAttach = false;
-                    const error = new Error(`Attach of ${this.name} cancelled: the channel was left while its detach was pending`);
+                    const error = Object.assign(
+                        new Error(`Attach of ${this.name} cancelled: the channel was left while its detach was pending`),
+                        { cancelledByEcho: true }
+                    );
                     if (errCallback) {
                         errCallback(error);
                     } else {
@@ -148,12 +162,34 @@ export const beforeChannelAttach = (ablyClient, authorize: Function) => {
             const wasAuthorizing = !!this.authorizing;
             const result = internalAttachPromise.apply(this, args);
             const authorizing = wasAuthorizing || !!this.authorizing; // queued, or started a pending authorization
-            // also for a client Echo did not create: its attach waits for a pending detach and can be cancelled
             if (authorizing && typeof result?.catch === 'function') {
-                result.catch(() => undefined);
+                if (authorizers.has(this.client)) {
+                    result.catch(() => undefined);
+                } else {
+                    // a client Echo did not create: only Echo's own cancel of an attach that waited for a detach is
+                    // swallowed; any other failure still reaches a caller that ignores the promise
+                    result.catch((error) => {
+                        if (!error?.cancelledByEcho) {
+                            throw error;
+                        }
+                    });
+                }
             }
             return result;
         };
     }
     patchedPrototypes.add(prototype);
+};
+
+/**
+ * Makes the attach of this channel wait for a detach Echo started when it left the same name, whatever created the
+ * client (also a client passed as `options.client`, which has no AblyAuth and so no pre-attach authorize).
+ * Idempotent; a channel object without an internal `_attach` (a test double) is left alone.
+ */
+export const ensureDetachAwareAttach = (channel: any) => {
+    const prototype = Object.getPrototypeOf(channel);
+    if (!prototype || prototype === Object.prototype) {
+        return;
+    }
+    patchPrototype(prototype, false);
 };
