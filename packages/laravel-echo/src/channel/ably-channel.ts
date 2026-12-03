@@ -6,7 +6,10 @@ import type {
 } from "../types/ably";
 import { EventFormatter } from "../util";
 import { Channel } from "./channel";
-import type { PatchedRealtimeChannel } from "./ably/attach";
+import {
+    ensureDetachAwareAttach,
+    type PatchedRealtimeChannel,
+} from "./ably/attach";
 import {
     safeInvoke,
     isSameError,
@@ -90,6 +93,7 @@ export class AblyChannel extends Channel {
         this.subscribedListeners = [];
         this.errorListeners = [];
         this.channel = ably.channels.get(name);
+        ensureDetachAwareAttach(this.channel); // also for a client Echo did not create
         (this.channel as PatchedRealtimeChannel).cancelAuthorizedAttach = false; // re-joined before a cancelled authorization finished
         this.callbacks = new Map();
 

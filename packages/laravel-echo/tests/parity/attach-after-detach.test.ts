@@ -153,8 +153,8 @@ describe("a join of the same name while the leave's detach is in flight", () => 
             await wait(20);
             first.unsubscribe();
             const second = new AblyChannel(client, "public:ff", {});
-            second.error(vi.fn());
-            ch.attach(); // what ably's own presence.enter() does: no handler, queued behind the pending detach
+            second.error(() => undefined);
+            void ch.attach(); // what ably's own presence.enter() does: no handler, queued behind the pending detach
             await wait(10);
             second.unsubscribe(); // left again while waiting: the queued attach is cancelled and rejected
             ch.detachCalls.shift()?.();
