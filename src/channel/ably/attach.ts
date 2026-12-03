@@ -41,6 +41,37 @@ export const beforeChannelAttach = (ablyClient, authorize: Function) => {
         return;
     }
     function customInternalAttach(forceReattach, attachReason, errCallback) {
+        if (this.pendingDetach) {
+            // Echo left this channel and the DETACH is still in flight, and the same Ably channel object is attached
+            // again (a leave followed by a join of the same name). Attaching now would let the server's DETACHED answer
+            // arrive while attaching: the channel would go `suspended` and report an error. So wait for the detach.
+            if (this.authorizing) {
+                (this._pendingAttachCbs ??= []).push(errCallback); // already waiting: settle with that attempt
+                return;
+            }
+            this.authorizing = true;
+            const resume = () => {
+                this.authorizing = false;
+                const queued = this._pendingAttachCbs ?? [];
+                this._pendingAttachCbs = [];
+                if (this.cancelAuthorizedAttach) {
+                    // Echo left the channel again while waiting; don't attach it now
+                    this.cancelAuthorizedAttach = false;
+                    const error = new Error(`Attach of ${this.name} cancelled: the channel was left while its detach was pending`);
+                    if (errCallback) {
+                        errCallback(error);
+                    } else {
+                        console.error(`channel ${this.name} attach error => ${error}`);
+                    }
+                    queued.forEach((cb) => cb?.(error));
+                    return;
+                }
+                customInternalAttach.call(this, forceReattach, attachReason, errCallback);
+                queued.forEach((cb) => customInternalAttach.call(this, false, attachReason, cb));
+            };
+            this.pendingDetach.then(resume, resume);
+            return;
+        }
         const authorizeChannel = authorizers.get(this.client);
         if (!authorizeChannel) {
             // a client Echo doesn't own (e.g. the app's own createClient() from the same build): ably's attach, unchanged
