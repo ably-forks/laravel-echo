@@ -232,12 +232,8 @@ export const beforeChannelAttach = (
                 | Promise<unknown>
                 | undefined;
             const authorizing = wasAuthorizing || !!this.authorizing; // queued, or started a pending authorization
-            if (
-                authorizing &&
-                this.client &&
-                authorizers.has(this.client) &&
-                typeof result?.catch === "function"
-            ) {
+            // also for a client Echo did not create: its attach waits for a pending detach and can be cancelled
+            if (authorizing && typeof result?.catch === "function") {
                 result.catch(() => undefined);
             }
             return result;
