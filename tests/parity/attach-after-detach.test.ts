@@ -56,7 +56,13 @@ class FakeRealtimeChannel {
         this.stateEmitter.emit(current, { previous, current, reason });
     }
     /** the library's internal attach, which Echo wraps */
+    /** set to make the next internal attaches fail, as ably reports a refused attach */
+    failAttachWith: unknown = null;
     _attach(_force?: boolean, _reason?: unknown, cb?: (err?: unknown) => void) {
+        if (this.failAttachWith) {
+            cb?.(this.failAttachWith);
+            return;
+        }
         this.attachCount++;
         this.change('attaching');
         setTimeout(() => {
@@ -209,6 +215,30 @@ describe('a join of the same name while the detach of a leave is in flight', () 
             ch.detachCalls.shift()?.();
             await wait(10);
             await new Promise((resolve) => setImmediate(resolve));
+            expect(t.rejections).toEqual([]);
+        } finally {
+            t.stop();
+        }
+    });
+    test('a failing attach on a client Echo did not create: an awaiting caller handles it and no second report is raised', async () => {
+        const t = trackUnhandledRejections();
+        try {
+            makeClient();
+            const client = makeClient(false);
+            const first = new AblyChannel(client, 'public:fail', {});
+            const ch: any = client.channels.get('public:fail');
+            await wait(20);
+            first.unsubscribe();
+            const second = new AblyChannel(client, 'public:fail', {});
+            second.error(() => undefined);
+            const caught = jest.fn();
+            const awaited = ch.attach().catch(caught); // queued behind the detach and awaited
+            ch.failAttachWith = new Error('attach refused');
+            ch.detachCalls.shift()();
+            await awaited;
+            await wait(30);
+            await new Promise((resolve) => setImmediate(resolve));
+            expect(caught).toHaveBeenCalledTimes(1);
             expect(t.rejections).toEqual([]);
         } finally {
             t.stop();

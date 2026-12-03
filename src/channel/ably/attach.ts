@@ -166,13 +166,18 @@ const patchPrototype = (prototype: any, warn: boolean) => {
                 if (authorizers.has(this.client)) {
                     result.catch(() => undefined);
                 } else {
-                    // a client Echo did not create: only Echo's own cancel of an attach that waited for a detach is
-                    // swallowed; any other failure still reaches a caller that ignores the promise
-                    result.catch((error) => {
-                        if (!error?.cancelledByEcho) {
-                            throw error;
-                        }
+                    // a client Echo did not create: hand back a promise whose rejection counts as handled only when it
+                    // is Echo's own cancel of an attach that waited for a detach. Any other failure reaches a caller
+                    // that ignores the promise, and a caller that handles it gets no second report.
+                    const returned: Promise<unknown> = new Promise((resolve, reject) => {
+                        result.then(resolve, (error) => {
+                            reject(error);
+                            if (error?.cancelledByEcho) {
+                                returned.catch(() => undefined);
+                            }
+                        });
                     });
+                    return returned;
                 }
             }
             return result;
