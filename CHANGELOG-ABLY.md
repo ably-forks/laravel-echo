@@ -1,5 +1,16 @@
 # Changelog
 
+## [v1.1.2](https://github.com/ably-forks/laravel-echo/tree/ably-echo-1.1.2)
+
+[Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.1...ably-echo-1.1.2)
+
+Echo 1.1.2 is a bug-fix release. The Echo API and its options are unchanged, and there is nothing you need to change in your app.
+
+### Fixed
+
+- Echo no longer changes the `auth.headers` and `userAuthentication.headers` objects you pass in. It works on a copy, so an old `Authorization` header no longer stays behind after logout when you set `bearerToken` to `null` and call `connect()`. [#68](https://github.com/ably-forks/laravel-echo/pull/68)
+- `socketId()` now returns an empty string until the Ably connection is up, instead of an id that the server cannot use. Echo's request interceptors (Vue, axios, jQuery and Turbo) skip the `X-Socket-Id` header while it is empty, so requests sent before the connection is ready no longer carry an invalid header. [#68](https://github.com/ably-forks/laravel-echo/pull/68)
+
 ## [v1.1.1](https://github.com/ably-forks/laravel-echo/tree/ably-echo-1.1.1)
 
 [Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.0...ably-echo-1.1.1)
