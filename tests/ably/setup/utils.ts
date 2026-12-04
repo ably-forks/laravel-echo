@@ -41,4 +41,38 @@ export const httpDeleteAsync = async (url: string, headers: any) => {
     return await httpRequestAsync(deleteOptions);
 };
 
+/** Closes an Echo client's Ably connection and resolves once it is closed (or already closed/failed). */
+export const closeConnection = (echo: { disconnect: () => void; connector: { ably: any } }) =>
+    new Promise<void>((resolve) => {
+        const connection = echo.connector.ably.connection;
+        if (['closed', 'failed'].includes(connection.state)) {
+            resolve();
+            return;
+        }
+        connection.once('closed', () => resolve());
+        echo.disconnect();
+    });
+
+/**
+ * Resolves once the channel's presence set, after the sync, contains `clientId`; it re-checks on every presence
+ * message. Call it once the channel is attached (get() would otherwise attach it outside Echo's authorization).
+ */
+export const presenceMember = (channel: any, clientId: string) =>
+    new Promise<void>((resolve, reject) => {
+        let done = false;
+        const check = async () => {
+            const members = await channel.presence.get(); // waits for the sync
+            if (!done && members.some((m: { clientId: string }) => m.clientId === clientId)) {
+                done = true;
+                channel.presence.unsubscribe(onMessage);
+                resolve();
+            }
+        };
+        const onMessage = () => {
+            check().catch(reject);
+        };
+        channel.presence.subscribe(onMessage).catch(reject);
+        check().catch(reject);
+    });
+
 export default safeAssert;
