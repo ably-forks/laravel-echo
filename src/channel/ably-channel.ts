@@ -79,7 +79,7 @@ export class AblyChannel extends Channel {
         this.subscribedListeners = [];
         this.errorListeners = [];
         this.channel = ably.channels.get(name);
-        (this.channel as any).cancelAuthorizedAttach = false; // T17: re-joined before a cancelled authorization finished
+        (this.channel as any).cancelAuthorizedAttach = false; // re-joined before a cancelled authorization finished
         this.callbacks = new Map();
 
         if (autoSubscribe) {
@@ -103,7 +103,7 @@ export class AblyChannel extends Channel {
                 this._alertErrorListeners(stateChange);
             }
         });
-        // E4: a rejection that the state change above already reported is not reported again
+        // a rejection that the state change above already reported is not reported again
         this.channel.attach().catch(this._subscribeErrorHandler());
     }
 
@@ -116,7 +116,7 @@ export class AblyChannel extends Channel {
         this.eventCallbacks.clear();
         this.allCallbacks.clear();
         if ((this.channel as any).authorizing) {
-            // T17: the patched _attach must not attach the channel once the pending authorization completes
+            // the patched _attach must not attach the channel once the pending authorization completes
             (this.channel as any).cancelAuthorizedAttach = true;
         }
         this.unregisterError();
@@ -144,7 +144,7 @@ export class AblyChannel extends Channel {
      */
     listenToAll(callback: Function): AblyChannel {
         const wrapper = ({ name, data, ...metaData }) => {
-            // T14: `namespace: false` is a supported Echo option (EventFormatter), so don't call .replace on it
+            // `namespace: false` is a supported Echo option (EventFormatter), so don't call .replace on it
             const namespace = this.options.namespace ? String(this.options.namespace).replace(/\./g, '\\') : '';
 
             const formattedEvent =
@@ -164,7 +164,7 @@ export class AblyChannel extends Channel {
     stopListening(event: string, callback?: Function): AblyChannel {
         const name = this.eventFormatter.format(event);
         if (callback) {
-            // T13: never call channel.unsubscribe(name, undefined): ably treats it as "remove every listener for name"
+            // never call channel.unsubscribe(name, undefined): ably treats it as "remove every listener for name"
             const wrappers = this.eventCallbacks.get(name)?.get(callback) ?? [];
             wrappers.forEach((wrapper) => this.channel.unsubscribe(name, wrapper as any));
             this.eventCallbacks.get(name)?.delete(callback);
@@ -181,7 +181,7 @@ export class AblyChannel extends Channel {
      * Stop listening for all events on the channel instance.
      */
     stopListeningToAll(callback?: Function): AblyChannel {
-        // T13: remove only listenToAll() wrappers (PusherChannel: unbind_global), never channel.unsubscribe(undefined)
+        // remove only listenToAll() wrappers (PusherChannel: unbind_global), never channel.unsubscribe(undefined)
         const callbacks = callback ? [callback] : [...this.allCallbacks.keys()];
         callbacks.forEach((cb) => {
             (this.allCallbacks.get(cb) ?? []).forEach((wrapper) => this.channel.unsubscribe(wrapper as any));

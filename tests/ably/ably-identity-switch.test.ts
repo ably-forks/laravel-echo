@@ -106,7 +106,7 @@ describe('AblyIdentitySwitch', () => {
 
         mockAuthServer.clientId = 'user1';
         const privateChannel = echo.private('t2') as AblyPrivateChannel;
-        const errorSpy = jest.fn(); // E3: the transient 40102 of the switch is suppressed on both channels
+        const errorSpy = jest.fn(); // the transient 40102 of the switch is suppressed on both channels
         publicChannel.error(errorSpy);
         privateChannel.error(errorSpy);
         await new Promise((resolve) => privateChannel.subscribed(resolve));
@@ -124,7 +124,7 @@ describe('AblyIdentitySwitch', () => {
         expect(seen.find((m) => m.name === event)?.clientId).toBe('user1');
 
         await expectReceives(publicChannel, 't2');
-        expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+        expect(errorSpy).toHaveBeenCalledTimes(0);
         await expectNoUnhandledRejections();
     });
 
@@ -173,7 +173,7 @@ describe('AblyIdentitySwitch', () => {
         // the in-band authorize() after each reconnect (and for the trigger channels) is an `update`, never another transition
         expect(count(connectionStates, 'update')).toBeLessThanOrEqual(4);
         expect(count(connectionStates, 'connecting')).toBe(2);
-        expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+        expect(errorSpy).toHaveBeenCalledTimes(0);
         await expectNoUnhandledRejections();
     });
 
@@ -232,7 +232,7 @@ describe('AblyIdentitySwitch', () => {
         await connected();
         await attached(publicChannel);
         expect(echo.connector.ably.auth.clientId).toBe('user1');
-        expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+        expect(errorSpy).toHaveBeenCalledTimes(0);
 
         // logout
         const oldClient = echo.connector.ably;

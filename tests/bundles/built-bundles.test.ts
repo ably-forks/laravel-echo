@@ -1,5 +1,5 @@
 /**
- * R15 / R26 / single install: smoke-test the *built* bundles that users ship. Requires `npm run build` first (CI runs
+ * Single install: smoke-test the *built* bundles that users ship. Requires `npm run build` first (CI runs
  * it before this suite). Runs dist/echo.iife.js in a browser-like vm context: it bundles its own @ably/pubsub-device,
  * so it needs no Ably global, and ignores one (for example the v3 CDN bundle). Checks the ESM/CJS export surface and
  * that those builds keep @ably/pubsub-device external.
@@ -72,14 +72,14 @@ describe('built bundles', () => {
         expect(read('dist/echo.js')).not.toMatch(/Ably JavaScript Library/);
     });
 
-    test('CJS bundle exports Channel at runtime (R26)', () => {
+    test('CJS bundle exports Channel at runtime', () => {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         expect(Object.keys(require(path.join(root, 'dist/echo.common.js'))).sort()).toEqual([
             'Channel', 'Connector', 'EventFormatter', 'default',
         ]);
     });
 
-    test('ESM bundle exports Channel (R26)', () => {
+    test('ESM bundle exports Channel', () => {
         expect(read('dist/echo.js')).toMatch(/export \{[^}]*\bChannel\b[^}]*\}/);
     });
 });

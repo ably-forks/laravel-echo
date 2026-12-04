@@ -1,5 +1,5 @@
 /**
- * The combined HTTP/auth/token design (review §9.1) (R1, R6, R9, R12, R18, R20, R21, T6, T7, T10) works as one unit.
+ * The combined HTTP/auth/token design works as one unit.
  */
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
@@ -19,7 +19,7 @@ const makeAuth = (connectorOptions: any, echoOptions: any = {}) =>
         ...echoOptions,
     });
 
-describe('auth token path (review §9.1 combined design)', () => {
+describe('auth token path (combined design)', () => {
     let server: Server;
     let baseUrl: string;
     let handler: (req, res) => void;
@@ -41,7 +41,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         delete (globalThis as any).Ably;
     });
 
-    test("R6: httpError is a real v3 ErrorInfo (Echo's own @ably/pubsub-device), whatever the globals", () => {
+    test("httpError is a real v3 ErrorInfo (Echo's own @ably/pubsub-device), whatever the globals", () => {
         (globalThis as any).Ably = { Realtime: jest.fn() }; // a legacy global is ignored
         const e: any = httpError('x', 403, 40300, new Error('c'));
         expect(e).toBeInstanceOf(AblyDevice.ErrorInfo);
@@ -49,13 +49,13 @@ describe('auth token path (review §9.1 combined design)', () => {
         expect(e.cause.message).toBe('c');
     });
 
-    test('R21+T6: authEndpoint queue bound is never shorter than the fetch timeout', () => {
+    test('authEndpoint queue bound is never shorter than the fetch timeout', () => {
         expect(makeAuth({}).authRequestExecuter.timeoutMs).toBe(TOKEN_REQUEST_TIMEOUT_MS);
         expect(makeAuth({ httpRequestTimeout: 300 }).authRequestExecuter.timeoutMs).toBe(TOKEN_REQUEST_TIMEOUT_MS);
         expect(makeAuth({ httpRequestTimeout: 40000 }).authRequestExecuter.timeoutMs).toBe(41000);
     });
 
-    test('T6: a requestTokenFn is bounded by the fixed token request timeout, whatever httpRequestTimeout is', () => {
+    test('a requestTokenFn is bounded by the fixed token request timeout, whatever httpRequestTimeout is', () => {
         const requestTokenFn = async () => ({ token: 'x' });
         expect(makeAuth({}, { requestTokenFn }).authRequestExecuter.timeoutMs).toBe(TOKEN_REQUEST_TIMEOUT_MS);
         expect(makeAuth({ httpRequestTimeout: 40000 }, { requestTokenFn }).authRequestExecuter.timeoutMs).toBe(
@@ -63,7 +63,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         );
     });
 
-    test('R21: httpRequestTimeout reaches fetch, and the fetch 50003 (with URI) wins over the queue timeout', async () => {
+    test('httpRequestTimeout reaches fetch, and the fetch 50003 (with URI) wins over the queue timeout', async () => {
         handler = () => undefined; // never responds
         const auth = makeAuth({ httpRequestTimeout: 300 }, { authEndpoint: `${baseUrl}/auth` });
         const t0 = Date.now();
@@ -73,7 +73,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         expect(err.message).toContain(`${baseUrl}/auth timed out after 300ms`);
     });
 
-    test('T6: a hung requestTokenFn is bounded, error is coded and names the source', async () => {
+    test('a hung requestTokenFn is bounded, error is coded and names the source', async () => {
         jest.useFakeTimers();
         try {
             // a large httpRequestTimeout does not extend the requestTokenFn bound (it is for the authEndpoint fetch)
@@ -89,7 +89,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         }
     });
 
-    test('R12/T7: whitespace token from the authEndpoint path is rejected, cache kept, message names the endpoint', async () => {
+    test('whitespace token from the authEndpoint path is rejected, cache kept, message names the endpoint', async () => {
         handler = (_, res) => res.end(JSON.stringify({ token: '   ' }));
         const auth = makeAuth({}, { authEndpoint: `${baseUrl}/auth`, token: 'good' });
         const err: any = await auth.authRequestExecuter.request('private:a').catch((e) => e);
@@ -98,14 +98,14 @@ describe('auth token path (review §9.1 combined design)', () => {
         expect(auth.authRequestExecuter.cachedToken).toBe('good');
     });
 
-    test('R12/T7: axios-style result from requestTokenFn is rejected and names requestTokenFn', async () => {
+    test('axios-style result from requestTokenFn is rejected and names requestTokenFn', async () => {
         const auth = makeAuth({}, { requestTokenFn: async () => ({ data: { token: 'x' } }), token: 'good' });
         const err: any = await auth.authRequestExecuter.request('private:a').catch((e) => e);
         expect(err.message).toBe('requestTokenFn returned a response without a token');
         expect(auth.authRequestExecuter.cachedToken).toBe('good');
     });
 
-    test('R20: requestToken sends a correct byte Content-Length (none set at source) and the token round-trips', async () => {
+    test('requestToken sends a correct byte Content-Length (none set at source) and the token round-trips', async () => {
         const token = jwt({ 'x-ably-capability': '{"private:ü":["*"]}', exp: 9e9, iat: 1 });
         handler = (req, res) => {
             let body = '';
@@ -118,7 +118,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         expect(Number(lastHeaders['content-length'])).toBe(Buffer.byteLength(JSON.stringify({ channel_name: 'private:ü', token: null })));
     });
 
-    test('R9 option 2 + R18: body codes ignored (40102 on a 500 -> 50000), message falls back to the raw body', async () => {
+    test('body codes ignored (40102 on a 500 -> 50000), message falls back to the raw body', async () => {
         handler = (_, res) => {
             res.statusCode = 500;
             res.end(JSON.stringify({ error: { code: 40102 } }));
@@ -133,7 +133,7 @@ describe('auth token path (review §9.1 combined design)', () => {
         expect(() => toTokenDetails('')).toThrow(expect.objectContaining({ code: 50000 }));
     });
 
-    test('T10: authCallback calls back exactly once even if the callback throws', async () => {
+    test('authCallback calls back exactly once even if the callback throws', async () => {
         const token = jwt({ 'x-ably-capability': '{}', exp: 9e9, iat: 1 });
         const auth = makeAuth({}, { requestTokenFn: async () => ({ token }) });
         const cb = jest.fn(() => {
@@ -144,7 +144,7 @@ describe('auth token path (review §9.1 combined design)', () => {
     });
 });
 
-describe('review §8.3: the cached token is used only if its capability has the channel as a key', () => {
+describe('the cached token is used only if its capability has the channel as a key', () => {
     const authorizeWithCachedToken = async (capability: string, channelName: string) => {
         let authorize: Function;
         const spy = jest.spyOn(attach, 'beforeChannelAttach').mockImplementation((_client, fn) => {

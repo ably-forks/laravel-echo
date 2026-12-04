@@ -1,6 +1,6 @@
 /**
- * AblyConnector.connect(): library resolution (single install), legacy host-option mapping (R5) and the
- * failed-connection re-attach latch (R3). No network: clients are created with autoConnect: false or faked.
+ * AblyConnector.connect(): library resolution (single install), legacy host-option mapping and the
+ * failed-connection re-attach latch. No network: clients are created with autoConnect: false or faked.
  */
 import * as AblyDevice from '@ably/pubsub-device';
 
@@ -52,7 +52,7 @@ describe('single install: Echo uses its own @ably/pubsub-device', () => {
     });
 });
 
-describe('P4: Echo-only options are kept out of the Ably client options', () => {
+describe('Echo-only options are kept out of the Ably client options', () => {
     test('createClient gets every Ably option and none of the Echo-only keys; Echo keeps its own options', () => {
         const createClient = AblyDevice.createClient as jest.Mock;
         createClient.mockClear();
@@ -112,7 +112,7 @@ describe('P4: Echo-only options are kept out of the Ably client options', () => 
     });
 });
 
-describe('R5: environment / realtimeHost / restHost are mapped to endpoint', () => {
+describe('environment / realtimeHost / restHost are mapped to endpoint', () => {
     beforeEach(() => {
         jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     });
@@ -158,7 +158,7 @@ describe('R5: environment / realtimeHost / restHost are mapped to endpoint', () 
     });
 });
 
-describe('E5: MAU hints only for 40161, 40168 and 40167, once per code', () => {
+describe('MAU hints only for 40161, 40168 and 40167, once per code', () => {
     const makeClient = () => {
         const connection = new FakeEmitter();
         const fake: any = { ...makeFakeAbly(), connection, close: jest.fn(), auth: {} };
@@ -231,7 +231,7 @@ describe('E5: MAU hints only for 40161, 40168 and 40167, once per code', () => {
     });
 });
 
-describe('R3: re-attach channels after the connection failed (installed from connect(), so options.client is covered)', () => {
+describe('re-attach channels after the connection failed (installed from connect(), so options.client is covered)', () => {
     const makeClient = () => {
         const connection = new FakeEmitter();
         const fake: any = { ...makeFakeAbly(), connection, close: jest.fn(), auth: {} };
@@ -286,7 +286,7 @@ describe('R3: re-attach channels after the connection failed (installed from con
     });
 });
 
-describe('P3: options.client (no AblyAuth)', () => {
+describe('options.client (no AblyAuth)', () => {
     test('private(), join() and leaveChannel() do not throw', () => {
         const fake: any = { ...makeFakeAbly(), connection: new FakeEmitter(), close: jest.fn(), auth: {} };
         const echo = new Echo({ broadcaster: 'ably', client: fake });
@@ -299,7 +299,7 @@ describe('P3: options.client (no AblyAuth)', () => {
     });
 });
 
-describe('P6: encryptedPrivate()', () => {
+describe('encryptedPrivate()', () => {
     test('throws a clear error for the Ably broadcaster', () => {
         const echo = new Echo({ ...baseOptions });
         expect(() => echo.encryptedPrivate('p6')).toThrow(
@@ -310,7 +310,7 @@ describe('P6: encryptedPrivate()', () => {
     });
 });
 
-describe('P7: connect() called again', () => {
+describe('connect() called again', () => {
     const makeClient = (): any => ({ ...makeFakeAbly(), connection: new FakeEmitter(), close: jest.fn(), auth: {} });
 
     test('leaves the Echo channels, closes the previous client, and new channels bind to the new client', () => {

@@ -1,5 +1,5 @@
 // Runs the Ably integration tests against @ably/pubsub-device's *browser* build (dist/index.js) instead of the
-// Node build that Jest resolves through package.json "main" (review R15). Browser builds are JSON-only and
+// Node build that Jest resolves through package.json "main". Browser builds are JSON-only and
 // log-stripped, and use browser transports.
 const base = require('./jest.config');
 

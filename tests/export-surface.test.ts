@@ -1,5 +1,5 @@
 /**
- * Guards the package's runtime export surface (R26). `import type` is elided by TypeScript, so a value export
+ * Guards the package's runtime export surface. `import type` is elided by TypeScript, so a value export
  * that is accidentally imported as a type silently disappears from the ESM/CJS bundles.
  */
 import * as EchoModule from '../src/echo';

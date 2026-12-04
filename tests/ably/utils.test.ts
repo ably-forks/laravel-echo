@@ -67,7 +67,7 @@ describe('Utils', () => {
         });
     });
 
-    describe('P9: fullUrl', () => {
+    describe('fullUrl', () => {
         afterEach(() => {
             delete (globalThis as any).window;
         });
@@ -84,7 +84,7 @@ describe('Utils', () => {
         });
     });
 
-    describe('P8: UTF-8 base64 in browsers', () => {
+    describe('UTF-8 base64 in browsers', () => {
         const text = 'Zoë 日本';
 
         // utils.ts decides browser vs Node once, at import time: load fresh copies of the modules with a `window` global
