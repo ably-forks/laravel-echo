@@ -100,7 +100,7 @@ describe('AblyUserLogin', () => {
         const privateChannel = echo.private('test') as AblyPrivateChannel; // requests new token for channel `test`
 
         // Register listeners up front, since reconnect and re-attach can complete before an error would be observed
-        // E3: the transient 40102 ("mismatched clientid") of the Echo-initiated switch is suppressed, so error() is not called
+        // the transient 40102 ("mismatched clientid") of the Echo-initiated switch is suppressed, so error() is not called
         const errorSpy = jest.fn();
         privateChannel.error(errorSpy);
         publicChannel.error(errorSpy);
@@ -116,7 +116,7 @@ describe('AblyUserLogin', () => {
 
         // Attaches both public and private channel
         await channelsReattached;
-        expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+        expect(errorSpy).toHaveBeenCalledTimes(0);
 
         await waitForExpect(() => {
             expect(connectionStates).toStrictEqual(['failed', 'connecting', 'connected']);
@@ -151,7 +151,7 @@ describe('AblyUserLogin', () => {
         await waitForExpect(() => {
             expect(connectionStates).toStrictEqual(['failed', 'connecting', 'connected'])
         });
-        expect(loginErrorSpy).toHaveBeenCalledTimes(0); // E3
+        expect(loginErrorSpy).toHaveBeenCalledTimes(0);
         expect(echo.connector.ablyAuth.existingToken().clientId).toBe('sacOO7@github.com');
 
         // logout: the documented in-page path is echo.connect() (replaces the connector, closes the old client)

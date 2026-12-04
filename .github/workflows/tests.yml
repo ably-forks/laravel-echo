@@ -43,7 +43,7 @@ jobs:
         run: npm run test:bundles
 
   browser-build:
-    # tests/ably against @ably/pubsub-device's browser build (dist/index.js), which users actually ship (R15).
+    # tests/ably against @ably/pubsub-device's browser build (dist/index.js), which users actually ship.
     runs-on: ubuntu-latest
 
     steps:

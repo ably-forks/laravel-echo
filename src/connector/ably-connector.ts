@@ -6,7 +6,7 @@ import { toBase64UrlEncoded, resolveAblyLib, warnIfAblyGlobalsIgnored } from '..
 import { version } from '../../package.json';
 
 /**
- * E5: console hints for the error codes Ably uses on MAU-billed accounts, logged once per code.
+ * Console hints for the error codes Ably uses on MAU-billed accounts, logged once per code.
  */
 const MAU_HINTS: Record<number, string> = {
     40161: 'Your Ably account requires an identified client on every connection (MAU billing), but this guest connected without a clientId. ' +
@@ -29,7 +29,7 @@ export class AblyConnector extends Connector {
     static LIB_VERSION = version;
 
     /**
-     * Echo-only option keys, never passed to createClient (review P4): bearer and CSRF tokens, the auth endpoint and
+     * Echo-only option keys, never passed to createClient: bearer and CSRF tokens, the auth endpoint and
      * other Echo settings would otherwise be copied into the Ably client options and its debug logs. `token` is not
      * Echo-only: it is also an Ably client option (v3 seeds its cached token from it), and Echo's token executer reads
      * it too.
@@ -75,7 +75,7 @@ export class AblyConnector extends Connector {
     channelsReattachedByAuth = false;
 
     /**
-     * The connection listeners of the re-attach latch (R3), so releaseClient() can remove them (P7). No initializer:
+     * The connection listeners of the re-attach latch, so releaseClient() can remove them. No initializer:
      * connect() sets it from the base constructor, before field initializers run (like ablyAuth).
      */
     recoveryListeners: { failed: (stateChange?: any) => void; connected: () => void; interrupted: () => void };
@@ -85,10 +85,10 @@ export class AblyConnector extends Connector {
      */
     connect(): void {
         if (this.ably) {
-            this.releaseClient(); // P7: connect() called again
+            this.releaseClient(); // connect() called again
         }
         if (typeof this.options.client !== 'undefined') {
-            // P3: a user-supplied client gets no AblyAuth, so the pre-attach authorize (and the 40160 re-authorize of
+            // a user-supplied client gets no AblyAuth, so the pre-attach authorize (and the 40160 re-authorize of
             // private and presence channels) is not installed; its own auth must grant the channel capabilities.
             this.ably = this.options.client;
         } else {
@@ -109,7 +109,7 @@ export class AblyConnector extends Connector {
     }
 
     /**
-     * P7: leave the existing Echo channels, so none stays bound to this client, and close the client (unless it is the
+     * Leave the existing Echo channels, so none stays bound to this client, and close the client (unless it is the
      * user-supplied client, which may be reused). Channels are not re-bound: callers re-subscribe after reconnecting.
      * Called when connect() is called again, and by Echo.connect() before it replaces this connector.
      */
@@ -130,7 +130,7 @@ export class AblyConnector extends Connector {
     }
 
     /**
-     * The options passed to createClient: Echo's options without the Echo-only keys (P4). `this.options` is not
+     * The options passed to createClient: Echo's options without the Echo-only keys. `this.options` is not
      * modified, so Echo keeps reading its own settings from it.
      */
     clientOptions(): any {
@@ -140,7 +140,7 @@ export class AblyConnector extends Connector {
     }
 
     /**
-     * R5: @ably/pubsub-device v3 silently ignores `environment`, `realtimeHost` and `restHost`. Map them to `endpoint`
+     * @ably/pubsub-device v3 silently ignores `environment`, `realtimeHost` and `restHost`. Map them to `endpoint`
      * (with a warning) instead of silently connecting to the production cluster. `this.options` is a per-connector
      * copy, so the user's own options object is not mutated.
      */
@@ -175,7 +175,7 @@ export class AblyConnector extends Connector {
     }
 
     /**
-     * R3 (Echo-side resilience): v3 never re-attaches channels that went `failed`, and a connection never goes
+     * Echo-side resilience: v3 never re-attaches channels that went `failed`, and a connection never goes
      * straight from `failed` to `connected` (failed -> connecting -> connected). Remember that the connection failed
      * and, on the next `connected`, re-attach every Echo channel that is not attached/attaching (this includes
      * `initialized` channels whose authorize failed). Installed here, not in AblyAuth, so it also covers `options.client`.
@@ -187,7 +187,7 @@ export class AblyConnector extends Connector {
             connectionFailed = true;
             this.channelsReattachedByAuth = false; // that re-attach did not survive this failure
 
-            // E5: a hint only for the MAU codes (40161, 40168, 40167), once per code
+            // a hint only for the MAU codes (40161, 40168, 40167), once per code
             const code = stateChange?.reason?.code;
             const hint = code !== undefined ? MAU_HINTS[code] : undefined;
             if (hint && !this.mauHintsLogged.has(code)) {
@@ -267,7 +267,7 @@ export class AblyConnector extends Connector {
     }
 
     /**
-     * Encrypted private channels are a Pusher feature with no Ably equivalent (review P6).
+     * Encrypted private channels are a Pusher feature with no Ably equivalent.
      */
     encryptedPrivateChannel(): never {
         throw new Error('Encrypted private channels are not supported with the Ably broadcaster');
@@ -295,7 +295,7 @@ export class AblyConnector extends Connector {
         }
         if (this.channels[name]) {
             this.channels[name].unsubscribe();
-            this.ablyAuth?.setExpired(name); // P3: no AblyAuth with options.client
+            this.ablyAuth?.setExpired(name); // no AblyAuth with options.client
             delete this.channels[name];
         }
     }

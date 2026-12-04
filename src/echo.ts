@@ -40,7 +40,7 @@ export default class Echo {
      */
     connect(): void {
         if (this.connector instanceof AblyConnector) {
-            this.connector.releaseClient(); // P7: Echo.connect() called again replaces the connector
+            this.connector.releaseClient(); // Echo.connect() called again replaces the connector
         }
 
         if (this.options.broadcaster == 'ably') {

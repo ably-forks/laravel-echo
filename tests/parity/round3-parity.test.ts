@@ -1,6 +1,5 @@
 /**
- * Channel-listener and pre-attach authorization edge cases (review T13–T17, P1). Fake ably, no network.
- * Each test name carries the review finding ID.
+ * Channel-listener and pre-attach authorization edge cases. Fake ably, no network.
  */
 import { AblyChannel, AblyPresenceChannel, AblyPrivateChannel } from '../../src/channel';
 import { AblyAuth } from '../../src/channel/ably/auth';
@@ -47,8 +46,8 @@ const publicChannel = () => {
     return { echoChannel, fake, deliver };
 };
 
-describe('T13: stopListening / stopListeningToAll must only remove what was registered (Pusher parity)', () => {
-    test('T13a stopListening(event, cbNeverRegistered) leaves other listeners of that event alone', () => {
+describe('stopListening / stopListeningToAll must only remove what was registered (Pusher parity)', () => {
+    test('stopListening(event, cbNeverRegistered) leaves other listeners of that event alone', () => {
         const { echoChannel, deliver } = publicChannel();
         const a1 = jest.fn();
         const a2 = jest.fn();
@@ -59,7 +58,7 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
         expect(a2).toHaveBeenCalledTimes(1);
     });
 
-    test('T13b calling stopListening(event, cb) twice does not remove other listeners', () => {
+    test('calling stopListening(event, cb) twice does not remove other listeners', () => {
         const { echoChannel, deliver } = publicChannel();
         const a1 = jest.fn();
         const a2 = jest.fn();
@@ -71,7 +70,7 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
         expect(a2).toHaveBeenCalledTimes(1);
     });
 
-    test('T13c stopListeningToAll(cbNeverRegistered) does not wipe every listen() listener', () => {
+    test('stopListeningToAll(cbNeverRegistered) does not wipe every listen() listener', () => {
         const { echoChannel, deliver } = publicChannel();
         const b = jest.fn();
         echoChannel.listen('B', b);
@@ -80,7 +79,7 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
         expect(b).toHaveBeenCalledTimes(1);
     });
 
-    test('T13d one callback on two events: stopListening(X, cb) stops X only', () => {
+    test('one callback on two events: stopListening(X, cb) stops X only', () => {
         const { echoChannel, deliver } = publicChannel();
         const shared = jest.fn();
         echoChannel.listen('X', shared).listen('Y', shared);
@@ -91,7 +90,7 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
         expect(shared.mock.calls[0][0]).toBe(1);
     });
 
-    test('T13e the same callback registered twice on one event is removed by stopListening(event, cb)', () => {
+    test('the same callback registered twice on one event is removed by stopListening(event, cb)', () => {
         const { echoChannel, deliver } = publicChannel();
         const dupe = jest.fn();
         echoChannel.listen('D', dupe).listen('D', dupe);
@@ -100,7 +99,7 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
         expect(dupe).not.toHaveBeenCalled();
     });
 
-    test('T13f stopListeningToAll() removes listenToAll() listeners only, not listen() ones (PusherChannel uses unbind_global)', () => {
+    test('stopListeningToAll() removes listenToAll() listeners only, not listen() ones (PusherChannel uses unbind_global)', () => {
         const { echoChannel, deliver } = publicChannel();
         const a = jest.fn();
         const all = jest.fn();
@@ -123,22 +122,22 @@ describe('T13: stopListening / stopListeningToAll must only remove what was regi
     });
 });
 
-describe('T14: listenToAll with namespace: false', () => {
-    test('T14 listenToAll delivers events when the namespace option is false', () => {
+describe('listenToAll with namespace: false', () => {
+    test('listenToAll delivers events when the namespace option is false', () => {
         const ably = makeFakeAbly();
         const echoChannel = new AblyChannel(ably, 'public:n', { namespace: false });
         const fake = ably.channels.get('public:n');
         const cb = jest.fn();
         echoChannel.listenToAll(cb);
         fake.messages.emit('MyEvent', { name: 'MyEvent', data: { v: 1 } });
-        expect(fake.messages.listenerErrors).toEqual([]); // before the T14 fix: TypeError: this.options.namespace.replace is not a function
+        expect(fake.messages.listenerErrors).toEqual([]); // before the fix: TypeError: this.options.namespace.replace is not a function
         expect(cb).toHaveBeenCalledTimes(1);
         expect(cb.mock.calls[0][1]).toEqual({ v: 1 });
     });
 });
 
-describe('T15: presence auto-enter on re-attach', () => {
-    test('T15 a RESUMED re-attach does not make Echo enter again (ably RTP17 already re-enters)', async () => {
+describe('presence auto-enter on re-attach', () => {
+    test('a RESUMED re-attach does not make Echo enter again (ably RTP17 already re-enters)', async () => {
         const ably = makeFakeAbly();
         new AblyPresenceChannel(ably, 'presence:r', ECHO_OPTIONS, stubAuth);
         const fake = ably.channels.get('presence:r');
@@ -190,7 +189,7 @@ describe('documented parity with 1.0.6 and Pusher', () => {
         await settle();
         releaseEnter();
         await settle();
-        expect([...order].sort()).toEqual(['enter:null', 'leave:null']); // real ably acks in send order (xver3 N5)
+        expect([...order].sort()).toEqual(['enter:null', 'leave:null']); // real ably acks in send order
         expect(fake.presence.enter).toHaveBeenCalledTimes(1);
         expect(fake.presence.leave).toHaveBeenCalledTimes(1);
     });
@@ -241,7 +240,7 @@ class FakeRealtimeChannel {
     }
 }
 
-describe('T16 / P1-fix review: patched _attach', () => {
+describe('patched _attach', () => {
     const makeClient = (requestTokenFn: Function) => {
         const channels: Record<string, FakeRealtimeChannel> = {};
         const client: any = {
@@ -258,7 +257,7 @@ describe('T16 / P1-fix review: patched _attach', () => {
         return { auth, client, connector, channels };
     };
 
-    test('T16 auth failure while an ably-internal fire-and-forget attach() is queued: no unhandled rejection', async () => {
+    test('auth failure while an ably-internal fire-and-forget attach() is queued: no unhandled rejection', async () => {
         const t = trackUnhandledRejections();
         try {
             const { client } = makeClient(async () => {
@@ -276,7 +275,7 @@ describe('T16 / P1-fix review: patched _attach', () => {
         }
     });
 
-    test('P1 (success path) a queued attach settles after authorization succeeds', async () => {
+    test('success path: a queued attach settles after authorization succeeds', async () => {
         const { client } = makeClient(async () => ({ token: makeJwt({ 'presence:*': ['*'] }) }));
         const ch: any = client.channels.get('presence:ok');
         const first = ch.attach();
@@ -300,7 +299,7 @@ describe('T16 / P1-fix review: patched _attach', () => {
         expect(cb.mock.calls).toEqual([[null]]);
     });
 
-    test('T17 leaveChannel while the channel is authorizing: the channel is not attached afterwards', async () => {
+    test('leaveChannel while the channel is authorizing: the channel is not attached afterwards', async () => {
         const { auth, client, connector } = makeClient(async () => {
             await wait(50);
             return { token: makeJwt({ 'private:*': ['*'] }) };
@@ -314,7 +313,7 @@ describe('T16 / P1-fix review: patched _attach', () => {
         expect(ch.state).not.toBe('attached');
     });
 
-    test('T17b leave and re-join while the first authorization is still running: the channel ends up attached', async () => {
+    test('leave and re-join while the first authorization is still running: the channel ends up attached', async () => {
         const { auth, client, connector } = makeClient(async () => {
             await wait(50);
             return { token: makeJwt({ 'private:*': ['*'] }) };

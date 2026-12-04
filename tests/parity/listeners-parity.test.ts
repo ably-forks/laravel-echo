@@ -31,7 +31,7 @@ const failingPublicChannel = (configure: (echoChannel: AblyChannel) => void) => 
 };
 
 describe('attach failure -> error() listeners', () => {
-    test('baseline: error listener sees the failed state change once (E4: the identical attach rejection is not reported again)', async () => {
+    test('baseline: error listener sees the failed state change once (the identical attach rejection is not reported again)', async () => {
         const errorListener = jest.fn();
         const { fail, err } = failingPublicChannel((c) => c.error(errorListener));
         await fail();
@@ -50,7 +50,7 @@ describe('attach failure -> error() listeners', () => {
                 .error(errorListener)
         );
         await fail();
-        // 1.0.6 + ably 1.x: 2 (state change + attach rejection); E4: 1. listen()/listenToAll() add none
+        // 1.0.6 + ably 1.x: 2 (state change + attach rejection); now 1. listen()/listenToAll() add none
         expect(errorListener).toHaveBeenCalledTimes(1);
     });
 

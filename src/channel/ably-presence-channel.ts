@@ -18,15 +18,15 @@ export class AblyPresenceChannel extends AblyChannel implements PresenceChannel 
     constructor(ably: any, name: string, options: any, auth: AblyAuth) {
         super(ably, name, options, false);
         if (auth) {
-            // P3: no AblyAuth with options.client, so no 40160 re-authorize
+            // no AblyAuth with options.client, so no 40160 re-authorize
             this.channel.on('failed', auth.onChannelFailed(this));
         }
 
         this.channel.on('attached', (stateChange) => {
-            // T15: on a resumed attach the server kept our membership and ably re-enters it (RTP17); don't enter twice.
+            // on a resumed attach the server kept our membership and ably re-enters it (RTP17); don't enter twice.
             // If the last enter() failed there is no membership to restore, so enter again.
             if (!stateChange?.resumed || this.lastEnterSucceeded === false) {
-                // E4: a failure of this enter() that the channel state change already reported (or that E3 swallowed
+                // a failure of this enter() that the channel state change already reported (or that the identity-switch window swallowed
                 // during an identity switch) is not reported again; the count scopes that to this attempt
                 const stateChangeReasonsBefore = this.stateChangeReasonCount;
                 this.enter(this.presenceData, (err) => err && this._alertSubscribeError(err, stateChangeReasonsBefore));
