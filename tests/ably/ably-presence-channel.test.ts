@@ -50,7 +50,7 @@ describe('AblyPresenceChannel', () => {
     /**
      * joining(), here() and leaving() report other members, as upstream's Pusher connector does for its own joins and
      * leaves too. A client's own enter is not a reliable event here: when it lands during the initial presence sync,
-     * Ably folds it into the sync as `present` and joining() never fires (F-530). So these tests wait until this client
+     * Ably folds it into the sync as `present` and joining() never fires. So these tests wait until this client
      * is attached and its own membership has synced, then join the channel from a second client as another member.
      */
     const joinAsOther = async (channelName: string, presenceChannel: AblyPresenceChannel, subscribed: Promise<unknown>) => {

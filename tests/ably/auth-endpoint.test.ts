@@ -120,7 +120,7 @@ describe('authEndpoint end to end', () => {
         mode = 'ok';
         const echo = makeEcho();
         // The client's own enter is not a reliable event: when it lands during the initial presence sync, Ably folds it
-        // into the sync as `present` and here() would not fire for it (F-530). So wait until this client has synced its
+        // into the sync as `present` and here() would not fire for it. So wait until this client has synced its
         // own membership through authEndpoint, then join as a second member and expect it in the list.
         const OTHER = { id: 'other@github.com', name: 'other' };
         const otherAuthServer = new MockAuthServer(testApp.keys[0].keyStr);
@@ -136,7 +136,8 @@ describe('authEndpoint end to end', () => {
             const subscribed = new Promise<void>((resolve) => channel.subscribed(() => resolve()));
             const members = new Promise<any[]>((resolve, reject) => {
                 channel
-                    .here((list: any[]) => {
+                    .here((list: any[], err?: any) => {
+                        if (err) return reject(err);
                         if (list.some((m) => m.id === OTHER.id)) resolve(list);
                     })
                     .error(reject);
