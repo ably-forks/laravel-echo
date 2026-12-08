@@ -1,5 +1,5 @@
 /**
- * R7: the default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
+ * The default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
  * /broadcasting/auth server backed by MockAuthServer. Every other integration test uses requestTokenFn.
  */
 import * as http from 'http';
@@ -100,14 +100,14 @@ describe('authEndpoint end to end', () => {
 
             mockAuthServer.clientId = 'sacOO7@github.com'; // user logs in for the next auth request
             const privateChannel = echo.private('r7login') as AblyPrivateChannel;
-            const errorSpy = jest.fn(); // E3: the transient 40102 of the switch is suppressed
+            const errorSpy = jest.fn(); // the transient 40102 of the switch is suppressed
             privateChannel.error(errorSpy);
             const channelsReattached = Promise.all([
                 new Promise((resolve) => publicChannel.subscribed(resolve)),
                 new Promise((resolve) => privateChannel.subscribed(resolve)),
             ]);
             await channelsReattached;
-            expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+            expect(errorSpy).toHaveBeenCalledTimes(0);
             expect(privateChannel.channel.state).toBe('attached');
             expect(echo.connector.ablyAuth.existingToken().clientId).toBe('sacOO7@github.com');
         } finally {

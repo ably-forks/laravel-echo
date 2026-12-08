@@ -42,7 +42,7 @@ export class SequentialAuthTokenRequestExecuter {
                         this.source
                     );
                     const { token, info } = response ?? {};
-                    // R12/T7: validate before caching, so a bad result never overwrites the cached token
+                    // validate before caching, so a bad result never overwrites the cached token
                     if (typeof token !== 'string' || token.trim() === '') {
                         throw httpError(`${this.source} returned a response without a token`, 500, 50000);
                     }

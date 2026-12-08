@@ -1,7 +1,7 @@
 /**
  * Patched _attach (beforeChannelAttach): an exception thrown synchronously by the library's own attach, after the
  * authorizer already called back (public channel or cached token) or after an asynchronous authorization, must
- * reject attach() and the attaches queued behind it, not be swallowed and leave them pending (review T18).
+ * reject attach() and the attaches queued behind it, not be swallowed and leave them pending.
  * Own file: attach.ts patches the RealtimeChannel prototype once per module instance.
  */
 import { beforeChannelAttach } from '../../src/channel/ably/attach';
@@ -24,7 +24,7 @@ class FakeRealtimeChannel {
     }
 }
 
-test('T18 a synchronous throw from the internal attach rejects attach() and resets `authorizing`', async () => {
+test('a synchronous throw from the internal attach rejects attach() and resets `authorizing`', async () => {
     const ch: any = new FakeRealtimeChannel('public:x');
     const client = { channels: { get: () => ch } };
     ch.client = client; // the patched _attach looks the authorizer up per client
@@ -40,7 +40,7 @@ test('T18 a synchronous throw from the internal attach rejects attach() and rese
     expect(ch.authorizing).toBe(false);
 });
 
-test('T18 the same throw after an asynchronous authorization settles the initiator and the queued callers', async () => {
+test('the same throw after an asynchronous authorization settles the initiator and the queued callers', async () => {
     const unhandled: any[] = [];
     const onUnhandled = (e: any) => unhandled.push(e);
     process.on('unhandledRejection', onUnhandled);

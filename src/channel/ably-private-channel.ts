@@ -6,7 +6,7 @@ export class AblyPrivateChannel extends AblyChannel {
     constructor(ably: any, name: string, options: any, auth: AblyAuth) {
         super(ably, name, options, false);
         if (auth) {
-            // P3: no AblyAuth with options.client, so no 40160 re-authorize
+            // no AblyAuth with options.client, so no 40160 re-authorize
             this.channel.on('failed', auth.onChannelFailed(this));
         }
 

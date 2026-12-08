@@ -1,5 +1,5 @@
 /**
- * Presence auto-enter on a resumed attach (review T15): ably re-enters a member it already has (RTP17), so Echo skips
+ * Presence auto-enter on a resumed attach: ably re-enters a member it already has (RTP17), so Echo skips
  * its own enter on a resumed attach, unless the last enter() failed and there is no membership to restore.
  */
 import { AblyPresenceChannel } from '../../src/channel';

@@ -57,10 +57,10 @@ export class AblyAuth {
      * A renewed connection token can carry another identity than the client holds, for example after a logout or
      * login in another tab. ably-js keeps the first clientId (RSA15c), so it would fail the reconnect with a
      * client-side 40102 and stay disconnected, then failed. Switch the same way as the in-page path instead: open the
-     * switch window (E3) and clear the cached clientId with an authorize() that carries the token itself, so no token
+     * switch window and clear the cached clientId with an authorize() that carries the token itself, so no token
      * request is made and this authCallback is not re-entered. The connection then reconnects once as the new
      * identity, and the channels re-attach (private and presence ones re-authorize).
-     * When no clientId is cached (null -> user) only the E3 window is opened:
+     * When no clientId is cached (null -> user) only the switch window is opened:
      * ably-js handles that change itself.
      */
     switchIdentityOnRenewal = (token: TokenDetails) => {
@@ -73,7 +73,7 @@ export class AblyAuth {
         if (current === null) {
             // null -> user: ably-js adopts the clientId itself, so no authorize() here. The server may still reject an
             // in-band AUTH with 40102 ("mismatched clientId"), which the channels see before the connection recovers:
-            // open the same E3 window as the in-page login, so that transient 40102 does not reach error().
+            // open the same identity-switch window as the in-page login, so that transient 40102 does not reach error().
             // (the client's first token has no connection yet, so nothing can be rejected: no window)
             if (client.connection?.id) {
                 beginIdentitySwitch(client);
@@ -108,7 +108,7 @@ export class AblyAuth {
             },
             body: postData,
         };
-        // the token itself is validated by SequentialAuthTokenRequestExecuter (R12), for both sources
+        // the token itself is validated by SequentialAuthTokenRequestExecuter, for both sources
         return httpRequestAsync(postOptions, this.httpRequestTimeout());
     };
 
@@ -124,7 +124,7 @@ export class AblyAuth {
         this.authHeaders = headers;
         this.authRequestExecuter = new SequentialAuthTokenRequestExecuter(token, requestTokenFn ?? this.requestToken, {
             source: requestTokenFn ? 'requestTokenFn' : `Auth endpoint ${this.authEndpoint}`,
-            // T6 queue bound. authEndpoint: never shorter than the fetch timeout (R21), so the fetch's own 50003 always
+            // Queue bound. authEndpoint: never shorter than the fetch timeout, so the fetch's own 50003 always
             // wins and a large httpRequestTimeout is not silently capped by the queue. A user requestTokenFn does not
             // use httpRequestTimeout, so it gets the fixed token request timeout.
             timeoutMs: requestTokenFn
@@ -156,7 +156,7 @@ export class AblyAuth {
             const tokenDetails = this.existingToken();
             if (tokenDetails && !this.isExpired(channelName)) {
                 const capability = parseJwt(tokenDetails.token).payload['x-ably-capability'];
-                // review §8.3: the channel must be a key of the capability, not a substring of its JSON
+                // the channel must be a key of the capability, not a substring of its JSON
                 let tokenHasChannelCapability = false;
                 try {
                     tokenHasChannelCapability = Object.prototype.hasOwnProperty.call(JSON.parse(capability), channelName);
@@ -269,7 +269,7 @@ export class AblyAuth {
         let armed = true;
         const failed = (stateChange?: any) => {
             if (stateChange?.reason?.code !== 40102) {
-                endIdentitySwitch(this.ablyClient()); // E3: a real failure ends the switch window
+                endIdentitySwitch(this.ablyClient()); // a real failure ends the switch window
                 return;
             }
             if (!armed) return;
@@ -278,7 +278,7 @@ export class AblyAuth {
         };
         const connected = () => {
             armed = true;
-            endIdentitySwitch(this.ablyClient()); // E3: the switch is complete
+            endIdentitySwitch(this.ablyClient()); // the switch is complete
         };
         connection.on('failed', failed);
         connection.on('connected', connected);
@@ -344,7 +344,7 @@ export class AblyAuth {
             return;
         }
         const token = authOptions?.token as TokenDetails;
-        // E3: a token for another identity (including null -> user) opens the switch window before authorize(), since
+        // a token for another identity (including null -> user) opens the switch window before authorize(), since
         // a channel's 40102 can arrive before the connection's `failed`
         if (token && typeof token === 'object' && (token.clientId ?? null) !== (client.auth.clientId ?? null)) {
             beginIdentitySwitch(client);
