@@ -75,6 +75,9 @@ CI (`.github/workflows/tests.yml`) runs these steps. To run them locally, from t
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+pnpm run check:versions
+node --test scripts/release.test.js
+node scripts/release.js check --pack
 pnpm run lint
 pnpm exec vp fmt --check
 pnpm -r --no-bail --if-present run test:compat
@@ -93,7 +96,7 @@ CI also runs two suites against Ably's live sandbox. They create their own sandb
 - `pnpm --filter @ably/laravel-echo run test:sandbox` runs the live-sandbox tests.
 - `pnpm --filter @ably/laravel-echo run test:browser-build` runs `packages/laravel-echo/tests/ably` against the browser build of `@ably/pubsub-device`, including the live-sandbox files. To run it locally without the sandbox, run the other files one at a time, because `vp test` treats `--exclude` as a file filter: for example `cd packages/laravel-echo && pnpm exec vp test --run --project browser-build tests/ably/auth-headers.test.ts`. The live-sandbox files are listed in `sandboxFiles` in `packages/laravel-echo/vite.config.ts`.
 
-Never rely on `prepublish*` or `postpublish` scripts: setups with `ignore-scripts=true` skip them. Build explicitly with `pnpm build`, and check what a package contains with `pnpm pack`. Releases follow [RELEASE.md](RELEASE.md).
+Never rely on `prepublish*` or `postpublish` scripts: setups with `ignore-scripts=true` skip them. Build explicitly with `pnpm build`, then check what the packages contain with `node scripts/release.js check --pack`, which packs all four with `pnpm pack` and checks each tarball. `pnpm run check:versions` checks that the four versions and the adapters' peer range agree. Neither publishes anything: maintainers publish the tarballs by hand, following [RELEASE.md](RELEASE.md).
 
 ## Upstream re-syncs and fork deltas (this fork)
 
