@@ -81,6 +81,7 @@ node scripts/release.js check --pack
 pnpm run lint
 pnpm exec vp fmt --check
 pnpm -r --no-bail --if-present run test:compat
+pnpm --filter @ably/laravel-echo exec tsc --noEmit -p tsconfig.json
 pnpm --filter "@ably/laravel-echo-*" exec tsc --noEmit -p tsconfig.json
 CI=true pnpm test
 pnpm -r --no-bail --if-present run test:bundles

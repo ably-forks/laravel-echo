@@ -49,7 +49,7 @@ jobs:
         run: pnpm build
 
       # Nothing here publishes: the four versions and the adapters' peer range agree, and every
-      # main/module/types/exports file is in each packed tarball (pnpm pack into release-tarballs/).
+      # main/module/types/exports file is in each packed tarball (pnpm pack into a temporary folder).
       - name: Check the package versions
         run: pnpm run check:versions
 
