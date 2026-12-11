@@ -192,11 +192,26 @@ function integrityOf(bytes) {
     return `sha512-${crypto.createHash("sha512").update(bytes).digest("base64")}`;
 }
 
+/** A path as one shell word: unchanged when it only has safe characters, else single-quoted. */
+function shellQuote(value) {
+    return /^[A-Za-z0-9_./:@+=,-]+$/.test(value)
+        ? value
+        : `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Resolves a --out path. Under `npm run` the working directory is the repository root, and npm records where the
+ * user ran it in INIT_CWD, so a relative path is taken from there.
+ */
+function resolveOutDir(out, env, cwd) {
+    return path.resolve(env.INIT_CWD ?? cwd, out);
+}
+
 /** The commands that publish the checked tarballs in order, then verify them against the printed integrity. */
 function publishCommands(tarballs, version, tag) {
     return {
         publish: tarballs.map(
-            (entry) => `npm publish ${entry.file} --tag ${tag}`,
+            (entry) => `npm publish ${shellQuote(entry.file)} --tag ${tag}`,
         ),
         verify: tarballs.map(
             (entry) => `npm view ${entry.name}@${version} dist.integrity`,
@@ -501,13 +516,9 @@ function pack(args) {
         }
     }
 
-    const outDir = path.resolve(
-        out ??
-            (dryRun
-                ? fs.mkdtempSync(path.join(os.tmpdir(), "ably-echo-rehearsal-"))
-                : defaultTarballDir),
-    );
-    if (out !== null) {
+    let outDir =
+        out === null ? null : resolveOutDir(out, process.env, process.cwd());
+    if (outDir !== null) {
         const outProblem = outDirProblem(outDir, [
             repoRoot,
             git("rev-parse", "--show-toplevel"),
@@ -534,6 +545,9 @@ function pack(args) {
             force: true,
         });
     }
+    outDir ??= dryRun
+        ? fs.mkdtempSync(path.join(os.tmpdir(), "ably-echo-rehearsal-"))
+        : defaultTarballDir;
     run("pnpm", ["install", "--frozen-lockfile"]);
     run("pnpm", ["build"]);
 
@@ -577,7 +591,16 @@ function pack(args) {
     );
 }
 
+/** The unknown arguments of `check`, which takes only --pack. */
+function unknownCheckArgs(args) {
+    return args.filter((arg) => arg !== "--pack");
+}
+
 function check(args) {
+    const unknown = unknownCheckArgs(args);
+    if (unknown.length > 0) {
+        fail(`unknown argument ${unknown.join(" ")}: usage: check [--pack]`);
+    }
     const version = checkVersions();
     if (args.includes("--pack")) {
         // A temporary folder, so that this never touches release-tarballs/, which a release may depend on.
@@ -615,10 +638,13 @@ module.exports = {
     peerRange,
     publishCommands,
     removeOwnTempDir,
+    resolveOutDir,
+    shellQuote,
     tagProblem,
     toolMissing,
     tarballName,
     tarballProblems,
+    unknownCheckArgs,
     versionRe,
 };
 

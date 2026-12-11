@@ -20,10 +20,13 @@ const {
     peerRange,
     publishCommands,
     removeOwnTempDir,
+    resolveOutDir,
+    shellQuote,
     tagProblem,
     tarballName,
     tarballProblems,
     toolMissing,
+    unknownCheckArgs,
 } = require("./release.js");
 
 test("the adapters' peer range follows the version", () => {
@@ -445,4 +448,40 @@ test("only the script's own temp folder is removed recursively", () => {
         fs.rmSync(other, { recursive: true, force: true });
         fs.rmSync(outside, { recursive: true, force: true });
     }
+});
+
+test("a printed path is shell-quoted only when it needs it", () => {
+    assert.equal(
+        shellQuote("/t/ably-laravel-echo-2.0.0.tgz"),
+        "/t/ably-laravel-echo-2.0.0.tgz",
+    );
+    assert.equal(shellQuote("/a b/x.tgz"), "'/a b/x.tgz'");
+    assert.equal(shellQuote("/it's/x.tgz"), "'/it'\\''s/x.tgz'");
+    assert.equal(shellQuote("/a$b/x.tgz"), "'/a$b/x.tgz'");
+    const tarballs = [{ name: "@ably/laravel-echo", file: "/my dir/a.tgz" }];
+    assert.equal(
+        publishCommands(tarballs, "2.0.0", "next").publish[0],
+        "npm publish '/my dir/a.tgz' --tag next",
+    );
+});
+
+test("a relative --out is taken from where npm was invoked", () => {
+    assert.equal(
+        resolveOutDir("out", { INIT_CWD: "/home/u/proj" }, "/repo"),
+        "/home/u/proj/out",
+    );
+    assert.equal(resolveOutDir("out", {}, "/repo"), "/repo/out");
+    assert.equal(
+        resolveOutDir("/abs/out", { INIT_CWD: "/home/u" }, "/repo"),
+        "/abs/out",
+    );
+});
+
+test("check accepts only --pack", () => {
+    assert.deepEqual(unknownCheckArgs([]), []);
+    assert.deepEqual(unknownCheckArgs(["--pack"]), []);
+    assert.deepEqual(unknownCheckArgs(["--pakc", "--pack", "x"]), [
+        "--pakc",
+        "x",
+    ]);
 });
