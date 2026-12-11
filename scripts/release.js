@@ -1,0 +1,488 @@
+#!/usr/bin/env node
+
+/*
+ * Lockstep release tooling for the four published packages (@ably/laravel-echo and the React, Vue and Svelte
+ * packages), which always release together on the same version. Releases are published by hand, as the 1.x line's
+ * are: this script never publishes and never touches the registry. See RELEASE.md for the steps.
+ *
+ *   node scripts/release.js bump <version>
+ *       move every version site (the four versions and the adapters' peer range) to <version>
+ *   node scripts/release.js check [--pack]
+ *       check that every version site agrees (also run in CI); --pack also packs the four packages from the
+ *       existing build into release-tarballs/ and checks each tarball, without building
+ *   node scripts/release.js pack <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]
+ *       `npm run release:pack -- <version>`: clean build, pack the four packages, check each tarball and print
+ *       its integrity and the `npm publish` commands. Run it on a checkout of the tag ably-echo-<version>.
+ *
+ * pack refuses to run unless <version> equals the packages' version and HEAD is exactly the tag ably-echo-<version>
+ * (and the working tree is clean). --dry-run is a rehearsal: it skips only the tag check (and tolerates a dirty
+ * tree), writes the tarballs to a temporary directory (or --out), and prints no publish commands, because
+ * tarballs built from an untagged checkout must not be published.
+ *
+ * What is checked: the four versions agree and the version is X.Y.Z or X.Y.Z-rc.N; the adapters' peer range on the
+ * core is ^X.Y.Z (^X.Y.Z-rc.0 for a release candidate); in every tarball, the name and version, a README, every file
+ * that main, module, types, svelte and exports name (npm pack silently omits missing files: 1.1.0 shipped a stale
+ * dist this way), and no workspace: or catalog: range; and the core's bundle embeds LIB_VERSION == <version>.
+ *
+ * The tarballs are made by `pnpm pack`, which rewrites the workspace: and catalog: ranges; `npm pack` would not.
+ * They are published with `npm publish <tarball>`, never a folder. The npm dist-tag is `next` for a release
+ * candidate and `latest` otherwise.
+ *
+ * The packages' publishConfig has no `provenance`: npm provenance needs a supported CI provider, so a local
+ * `npm publish` with `provenance: true` fails. Add it back when publishing moves to CI.
+ *
+ * Only maintainers release: no agent or automation runs `bump` or publishes, tags or pushes a real release.
+ */
+
+// scripts/ has no @types/node, so type-aware lint sees Node's built-ins as untyped.
+/* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-return, no-console */
+
+const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+const repoRoot = path.resolve(__dirname, "..");
+const defaultTarballDir = path.join(repoRoot, "release-tarballs");
+const tagPrefix = "ably-echo-";
+
+// Pack and publish order: the adapters peer-depend on the core, so the core goes first.
+const packageDirs = [
+    "packages/laravel-echo",
+    "packages/react",
+    "packages/vue",
+    "packages/svelte",
+];
+const adapterDirs = packageDirs.slice(1);
+const coreName = "@ably/laravel-echo";
+
+// X.Y.Z or X.Y.Z-rc.N, without leading zeros.
+const versionRe =
+    /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))(-rc\.(?:0|[1-9]\d*))?$/;
+// What npm accepts as a dist-tag here: not a valid semver range, so `1.x` is out, `latest-1` is fine.
+const distTagRe = /^[A-Za-z][A-Za-z0-9._-]*$/;
+
+function readJson(relPath) {
+    return JSON.parse(fs.readFileSync(path.join(repoRoot, relPath), "utf8"));
+}
+
+function writeJson(relPath, value) {
+    fs.writeFileSync(
+        path.join(repoRoot, relPath),
+        JSON.stringify(value, null, 4) + "\n",
+    );
+}
+
+function fail(message) {
+    console.error(`release: ${message}`);
+    process.exit(1);
+}
+
+/** The adapters' peer range on the core for a version, or null if it is not a release version. */
+function peerRange(version) {
+    const match = versionRe.exec(version);
+    if (!match) {
+        return null;
+    }
+    return match[2] === undefined ? `^${version}` : `^${match[1]}-rc.0`;
+}
+
+/** The npm dist-tag for a release version: a release candidate never goes to `latest`. */
+function distTag(version) {
+    return version.includes("-") ? "next" : "latest";
+}
+
+/** The problem with the dist-tag chosen for a version, or null. */
+function distTagProblem(version, tag) {
+    if (!distTagRe.test(tag)) {
+        return `'${tag}' is not a usable npm dist-tag (a name such as next, latest or latest-1)`;
+    }
+    if (version.includes("-") && tag === "latest") {
+        return `the release candidate ${version} must not be tagged latest`;
+    }
+    return null;
+}
+
+/** The problem with the git tag that HEAD sits on (null when it is ably-echo-<version>). */
+function tagProblem(version, headTag) {
+    const expected = tagPrefix + version;
+    if (headTag === null || headTag === undefined || headTag === "") {
+        return `HEAD is not on a tag; check out the tag with 'git checkout ${expected}'`;
+    }
+    if (headTag !== expected) {
+        return `HEAD is on the tag ${headTag}, but the release tag for ${version} is ${expected}`;
+    }
+    return null;
+}
+
+/** Whether a built bundle embeds the version as LIB_VERSION, tolerant of spacing, minification and quotes. */
+function embedsLibVersion(source, version) {
+    const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`LIB_VERSION\\s*=\\s*["']${escaped}["']`).test(source);
+}
+
+/** The tarball file name for a package name and version. */
+function tarballName(name, version) {
+    return `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
+}
+
+/** The sha512 integrity string npm prints and records (`dist.integrity`) for a tarball's bytes. */
+function integrityOf(bytes) {
+    return `sha512-${crypto.createHash("sha512").update(bytes).digest("base64")}`;
+}
+
+/** The commands that publish the checked tarballs in order, then verify them against the printed integrity. */
+function publishCommands(tarballs, version, tag) {
+    return {
+        publish: tarballs.map(
+            (entry) => `npm publish ${entry.file} --tag ${tag}`,
+        ),
+        verify: tarballs.map(
+            (entry) => `npm view ${entry.name}@${version} dist.integrity`,
+        ),
+    };
+}
+
+/** Every file a manifest's entry points name: main, module, types, svelte and every exports target. */
+function entryFiles(manifest) {
+    const files = new Set();
+    const add = (target) => {
+        if (typeof target === "string") {
+            files.add(target.replace(/^\.\//, ""));
+        } else if (target && typeof target === "object") {
+            Object.values(target).forEach(add);
+        }
+    };
+    for (const field of ["main", "module", "types", "svelte"]) {
+        add(manifest[field]);
+    }
+    add(manifest.exports);
+    return [...files].sort((a, b) => a.localeCompare(b));
+}
+
+/** The problems with a packed manifest and its file list (paths relative to the package root). */
+function tarballProblems(manifest, files, version, name) {
+    const problems = [];
+    if (name !== undefined && manifest.name !== name) {
+        problems.push(`name is ${manifest.name}, not ${name}`);
+    }
+    if (manifest.version !== version) {
+        problems.push(`version is ${manifest.version}, not ${version}`);
+    }
+    if (!files.includes("README.md")) {
+        problems.push("README.md is missing");
+    }
+    for (const file of entryFiles(manifest)) {
+        if (!files.includes(file)) {
+            problems.push(`${file} is missing (run 'pnpm build')`);
+        }
+    }
+    if (/"(workspace|catalog):/.test(JSON.stringify(manifest))) {
+        problems.push("a workspace: or catalog: range was not rewritten");
+    }
+    return problems;
+}
+
+/** Every place a release version is recorded, with the value it must have. */
+function versionSites() {
+    const version = readJson(packageDirs[0] + "/package.json").version;
+    const sites = packageDirs.map((dir) => ({
+        name: `${dir}/package.json version`,
+        value: readJson(`${dir}/package.json`).version,
+        expected: version,
+    }));
+    for (const dir of adapterDirs) {
+        sites.push({
+            name: `${dir}/package.json peerDependencies['${coreName}']`,
+            value: readJson(`${dir}/package.json`).peerDependencies[coreName],
+            expected: peerRange(version) ?? "<not a release version>",
+        });
+    }
+    return { version, sites };
+}
+
+/** Checks the version sites; exits with a message if they disagree. Returns the version. */
+function checkVersions() {
+    const { version, sites } = versionSites();
+    if (!versionRe.test(version)) {
+        fail(`${version} is not X.Y.Z or X.Y.Z-rc.N`);
+    }
+    const wrong = sites.filter((site) => site.value !== site.expected);
+    if (wrong.length > 0) {
+        console.error(
+            "release: the version sites disagree; the four packages release in lockstep:",
+        );
+        for (const site of wrong) {
+            console.error(
+                `  ${String(site.value).padEnd(14)} ${site.name} (expected ${site.expected})`,
+            );
+        }
+        fail(
+            "run 'node scripts/release.js bump <version>' to move every site at once",
+        );
+    }
+    console.log(
+        `release: all ${sites.length} version sites agree on ${version}; npm dist-tag ${distTag(version)}`,
+    );
+    return version;
+}
+
+/**
+ * Packs the four packages with `pnpm pack` into `outDir` (which must be empty or absent) and checks each tarball.
+ * Returns the tarballs in publish order with their integrity. Exits listing every problem found.
+ */
+function packAndCheck(version, outDir) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.mkdirSync(outDir, { recursive: true });
+    const problems = [];
+    const tarballs = [];
+    for (const dir of packageDirs) {
+        const name = readJson(`${dir}/package.json`).name;
+        const out = execFileSync(
+            "pnpm",
+            ["pack", "--json", "--pack-destination", outDir],
+            { cwd: path.join(repoRoot, dir), encoding: "utf8" },
+        );
+        const file = JSON.parse(out.slice(out.indexOf("{"))).filename;
+        const files = execFileSync("tar", ["-tzf", file], {
+            encoding: "utf8",
+        })
+            .split("\n")
+            .filter(Boolean)
+            .map((entry) => entry.replace(/^package\//, ""));
+        const read = (member) =>
+            execFileSync("tar", ["-xzOf", file, `package/${member}`], {
+                encoding: "utf8",
+                maxBuffer: 64 * 1024 * 1024,
+            });
+        const manifest = JSON.parse(read("package.json"));
+        const found = tarballProblems(manifest, files, version, name);
+        if (path.basename(file) !== tarballName(name, version)) {
+            found.push(
+                `the tarball is named ${path.basename(file)}, not ${tarballName(name, version)}`,
+            );
+        }
+        // A dist built for another version (the 1.1.0 stale-dist lesson) embeds the wrong version.
+        if (
+            dir === packageDirs[0] &&
+            files.includes("dist/echo.js") &&
+            !embedsLibVersion(read("dist/echo.js"), version)
+        ) {
+            found.push(`dist/echo.js does not embed ${version} (stale build?)`);
+        }
+        for (const problem of found) {
+            problems.push(`${path.basename(file)}: ${problem}`);
+        }
+        tarballs.push({
+            name,
+            file,
+            integrity: integrityOf(fs.readFileSync(file)),
+        });
+        console.log(
+            `release: packed ${path.basename(file)} (${files.length} files, ${entryFiles(manifest).length} entry files)`,
+        );
+    }
+    if (problems.length > 0) {
+        fail(
+            `the release tarballs are not publishable:\n  ${problems.join("\n  ")}`,
+        );
+    }
+    return tarballs;
+}
+
+function bump(version) {
+    const peer = peerRange(version ?? "");
+    if (peer === null) {
+        fail(`bump requires X.Y.Z or X.Y.Z-rc.N, got '${version ?? ""}'`);
+    }
+    // Direct writes, as ably-js does: `pnpm version` refuses a dirty tree after the first package and re-sorts
+    // dependencies. JSON.stringify keeps the key order.
+    for (const dir of packageDirs) {
+        const pkg = readJson(`${dir}/package.json`);
+        pkg.version = version;
+        if (adapterDirs.includes(dir)) {
+            pkg.peerDependencies[coreName] = peer;
+        }
+        writeJson(`${dir}/package.json`, pkg);
+    }
+    checkVersions();
+    console.log(
+        `release: bumped the four packages to ${version} (adapters' peer ${peer}); review with 'git diff' and commit`,
+    );
+}
+
+/** Returns the value following `flag` in args, or null if the flag is absent. */
+function flagValue(args, flag, pattern) {
+    const index = args.indexOf(flag);
+    if (index === -1) {
+        return null;
+    }
+    const value = args[index + 1];
+    // The value reaches a command line, so accept only what a real one looks like.
+    if (value === undefined || value.startsWith("-") || !pattern.test(value)) {
+        fail(
+            `${flag} requires a value matching ${pattern}, got '${value ?? ""}'`,
+        );
+    }
+    return value;
+}
+
+function git(...args) {
+    return execFileSync("git", args, {
+        cwd: repoRoot,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+}
+
+/** The tag HEAD is exactly on, or null. */
+function headTag() {
+    try {
+        return git("describe", "--tags", "--exact-match");
+    } catch {
+        return null;
+    }
+}
+
+function run(command, args) {
+    console.log(`release: $ ${command} ${args.join(" ")}`);
+    execFileSync(command, args, { cwd: repoRoot, stdio: "inherit" });
+}
+
+function pack(args) {
+    const dryRun = args.includes("--dry-run");
+    const requested = args.find((arg) => !arg.startsWith("-"));
+    if (requested === undefined || !versionRe.test(requested)) {
+        fail(
+            "usage: npm run release:pack -- <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]; <version> is X.Y.Z or X.Y.Z-rc.N",
+        );
+    }
+    const out = flagValue(args, "--out", /^[^\0]+$/);
+    const version = checkVersions();
+    if (requested !== version) {
+        fail(
+            `the packages are at ${version}, not ${requested}. Run 'node scripts/release.js bump ${requested}' or check out the release.`,
+        );
+    }
+    const tag = flagValue(args, "--tag", /\S/) ?? distTag(version);
+    const badTag = distTagProblem(version, tag);
+    if (badTag) {
+        fail(badTag);
+    }
+
+    const dirty = git("status", "--porcelain").length > 0;
+    const problem = tagProblem(version, headTag());
+    if (dryRun) {
+        console.warn(
+            "release: DRY RUN. A rehearsal only: the tag check is skipped, so these tarballs must NOT be published.",
+        );
+        if (problem) {
+            console.warn(`release: (the tag check would fail: ${problem})`);
+        }
+        if (dirty) {
+            console.warn("release: (the working tree has local changes)");
+        }
+    } else {
+        if (problem) {
+            fail(problem);
+        }
+        if (dirty) {
+            fail(
+                "the working tree has local changes; commit or stash them, then check out the tag again",
+            );
+        }
+    }
+
+    // A clean build, always: a stale git-ignored dist/ is how 1.1.0 shipped old code. Never rely on prepublish
+    // scripts, which `ignore-scripts=true` skips.
+    for (const dir of packageDirs) {
+        fs.rmSync(path.join(repoRoot, dir, "dist"), {
+            recursive: true,
+            force: true,
+        });
+    }
+    run("pnpm", ["install", "--frozen-lockfile"]);
+    run("pnpm", ["build"]);
+
+    const outDir = path.resolve(
+        out ??
+            (dryRun
+                ? fs.mkdtempSync(path.join(os.tmpdir(), "ably-echo-rehearsal-"))
+                : defaultTarballDir),
+    );
+    const tarballs = packAndCheck(version, outDir);
+
+    console.log(`\nrelease: the four tarballs for ${version} are in ${outDir}`);
+    for (const entry of tarballs) {
+        console.log(`\nTarball:   ${entry.file}`);
+        console.log(`Package:   ${entry.name}@${version}`);
+        console.log(`Integrity: ${entry.integrity}`);
+    }
+    const commands = publishCommands(tarballs, version, tag);
+    if (dryRun) {
+        console.log(
+            `\nrelease: DRY RUN, not publishable. For a real release, check out ${tagPrefix}${version} and run without --dry-run.`,
+        );
+        console.log(
+            "Rehearsal publish check (offline, publishes nothing):\n  " +
+                commands.publish
+                    .map((command) => `${command} --dry-run`)
+                    .join("\n  "),
+        );
+        return;
+    }
+    console.log(
+        `\nPublish the tarballs in this order, never a folder (dist-tag ${tag}). Run 'npm whoami' first; log in if it fails:\n  ` +
+            commands.publish.join("\n  "),
+    );
+    console.log(
+        "\nThen check that each integrity matches the one printed above:\n  " +
+            commands.verify.join("\n  "),
+    );
+}
+
+function check(args) {
+    const version = checkVersions();
+    if (args.includes("--pack")) {
+        const tarballs = packAndCheck(version, defaultTarballDir);
+        console.log(
+            `release: the four tarballs in release-tarballs/ are ready for ${version}`,
+        );
+        return tarballs;
+    }
+    return version;
+}
+
+module.exports = {
+    distTag,
+    distTagProblem,
+    embedsLibVersion,
+    entryFiles,
+    integrityOf,
+    peerRange,
+    publishCommands,
+    tagProblem,
+    tarballName,
+    tarballProblems,
+    versionRe,
+};
+
+if (require.main === module) {
+    const [, , command, ...rest] = process.argv;
+    switch (command) {
+        case "check":
+            check(rest);
+            break;
+        case "bump":
+            bump(rest[0]);
+            break;
+        case "pack":
+            pack(rest);
+            break;
+        default:
+            fail(
+                `unknown command '${command ?? ""}': use bump <version>, check [--pack], or pack <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]`,
+            );
+    }
+}
