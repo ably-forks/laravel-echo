@@ -21,6 +21,7 @@ const {
     tagProblem,
     tarballName,
     tarballProblems,
+    toolMissing,
 } = require("./release.js");
 
 test("the adapters' peer range follows the version", () => {
@@ -399,4 +400,9 @@ test("the publish commands publish the tarballs, never folders, core first, then
             (command) => command.endsWith("--tag next"),
         ),
     );
+});
+
+test("a missing tool is detected before anything is deleted", () => {
+    assert.equal(toolMissing("ably-echo-no-such-tool-xyz"), true);
+    assert.equal(toolMissing("node"), false);
 });

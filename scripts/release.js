@@ -25,7 +25,7 @@
  * dist this way), and no workspace: or catalog: range; and the core's bundle embeds LIB_VERSION == <version>.
  *
  * The tarballs are made by `pnpm pack`, which rewrites the workspace: and catalog: ranges; `npm pack` would not.
- * They are published with `npm publish <tarball>`, never a folder. The npm dist-tag is `next` for a release
+ * They are published with `npm publish <tarball>` (a path starting with ./ or /), never a folder. The npm dist-tag is `next` for a release
  * candidate and `latest` otherwise.
  *
  * The packages' publishConfig has no `provenance`: npm provenance needs a supported CI provider, so a local
@@ -383,6 +383,16 @@ function git(...args) {
     }).trim();
 }
 
+/** Whether `command --version` cannot be run (the tool is not installed or not on PATH). */
+function toolMissing(command) {
+    try {
+        execFileSync(command, ["--version"], { stdio: "ignore" });
+        return false;
+    } catch {
+        return true;
+    }
+}
+
 /** Every tag that points at HEAD. */
 function headTags() {
     return git("tag", "--points-at", "HEAD").split("\n").filter(Boolean);
@@ -457,6 +467,15 @@ function pack(args) {
         }
     }
 
+    // Before anything is deleted: pack and build need pnpm, and npm publishes later.
+    for (const tool of ["pnpm", "npm", "tar"]) {
+        if (toolMissing(tool)) {
+            fail(
+                `${tool} is not installed or not on PATH; nothing was changed`,
+            );
+        }
+    }
+
     // A clean build, always: a stale git-ignored dist/ is how 1.1.0 shipped old code. Never rely on prepublish
     // scripts, which `ignore-scripts=true` skips.
     for (const dir of packageDirs) {
@@ -526,6 +545,7 @@ module.exports = {
     peerRange,
     publishCommands,
     tagProblem,
+    toolMissing,
     tarballName,
     tarballProblems,
     versionRe,
