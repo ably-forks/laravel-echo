@@ -1,6 +1,6 @@
 /**
  * No import binding in the built ESM/CJS entries shares its name with a named class or function expression.
- * Requires `pnpm run build` first (bundles project).
+ * Requires `pnpm build` first (bundles project): the core and the react, vue and svelte adapters.
  *
  * A minified dist/echo.js without `mangle.toplevel: false` had `import * as e from "@ably/pubsub-device"` and `class e { … }` expressions. That is valid
  * JS, but webpack 5.75.0 to 5.83.1 do not scope class-expression names and read the class's `e.X` as the import, so
@@ -84,8 +84,21 @@ const collisions = (source: string): string[] => {
 };
 
 describe("import bindings in the built entries", () => {
-    for (const file of ["dist/echo.js", "dist/echo.common.cjs"]) {
+    // The adapters keep the core external and have no class expressions today, so their builds pass trivially; they are
+    // listed so that a future change to their bundling or sources cannot reintroduce a collision unnoticed.
+    for (const file of [
+        "dist/echo.js",
+        "dist/echo.common.cjs",
+        ...["react", "vue", "svelte"].flatMap((adapter) => [
+            `../${adapter}/dist/index.js`,
+            `../${adapter}/dist/index.common.cjs`,
+        ]),
+    ]) {
         test(`${file}: no named class or function expression reuses an import binding's name`, () => {
+            expect(
+                fs.existsSync(path.join(root, file)),
+                `${file} is missing: build the packages first (pnpm build)`,
+            ).toBe(true);
             const source = fs.readFileSync(path.join(root, file), "utf8");
             const program = parseAst(source) as unknown as Node;
             // the check only means something while the file imports @ably/pubsub-device under some name
