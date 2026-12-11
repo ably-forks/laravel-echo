@@ -14,7 +14,7 @@
  *       `npm run release:pack -- <version>`: clean build, pack the four packages, check each tarball and print
  *       its integrity and the `npm publish` commands. Run it on a checkout of the tag ably-echo-<version>.
  *
- * pack refuses to run unless <version> equals the packages' version and HEAD is exactly the tag ably-echo-<version>
+ * pack refuses to run unless <version> equals the packages' version and the tag ably-echo-<version> points at HEAD
  * (and the working tree is clean). --dry-run is a rehearsal: it skips only the tag check (and tolerates a dirty
  * tree), writes the tarballs to a temporary directory (or --out), and prints no publish commands, because
  * tarballs built from an untagged checkout must not be published.
@@ -104,16 +104,75 @@ function distTagProblem(version, tag) {
     return null;
 }
 
-/** The problem with the git tag that HEAD sits on (null when it is ably-echo-<version>). */
-function tagProblem(version, headTag) {
+/** The problem with the tags that point at HEAD (null when ably-echo-<version> is among them). */
+function tagProblem(version, headTags) {
     const expected = tagPrefix + version;
-    if (headTag === null || headTag === undefined || headTag === "") {
+    const tags = (headTags ?? []).filter(Boolean);
+    if (tags.length === 0) {
         return `HEAD is not on a tag; check out the tag with 'git checkout ${expected}'`;
     }
-    if (headTag !== expected) {
-        return `HEAD is on the tag ${headTag}, but the release tag for ${version} is ${expected}`;
+    if (!tags.includes(expected)) {
+        return `HEAD is on the tag ${tags.join(", ")}, but the release tag for ${version} is ${expected}`;
     }
     return null;
+}
+
+/**
+ * The problem with an output directory that pack would write into, or null. It must be absent or an empty
+ * directory, and must not be or contain the repository (or any of `protectedDirs`): packing never deletes what the
+ * caller pointed it at.
+ */
+function outDirProblem(outDir, protectedDirs) {
+    const resolved = path.resolve(outDir);
+    for (const dir of protectedDirs) {
+        const relative = path.relative(resolved, path.resolve(dir));
+        if (
+            relative === "" ||
+            (!relative.startsWith("..") && !path.isAbsolute(relative))
+        ) {
+            return `${resolved} is, or contains, the repository (${path.resolve(dir)}); choose another --out directory`;
+        }
+    }
+    if (!fs.existsSync(resolved)) {
+        return null;
+    }
+    if (!fs.statSync(resolved).isDirectory()) {
+        return `${resolved} exists and is not a directory`;
+    }
+    if (fs.readdirSync(resolved).length > 0) {
+        return `${resolved} is not empty; --out must be absent or empty (nothing in it is deleted)`;
+    }
+    return null;
+}
+
+/**
+ * Parses the arguments of `pack`: the version is the first argument that is not a flag or a flag's value.
+ * Returns { version, dryRun, out, tag } or { error }.
+ */
+function parsePackArgs(args) {
+    const parsed = { version: null, dryRun: false, out: null, tag: null };
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+        if (arg === "--dry-run") {
+            parsed.dryRun = true;
+        } else if (arg === "--out" || arg === "--tag") {
+            const value = args[i + 1];
+            if (value === undefined || value === "" || value.startsWith("-")) {
+                return {
+                    error: `${arg} requires a value, got '${value ?? ""}'`,
+                };
+            }
+            parsed[arg.slice(2)] = value;
+            i++;
+        } else if (arg.startsWith("-")) {
+            return { error: `unknown option ${arg}` };
+        } else if (parsed.version === null) {
+            parsed.version = arg;
+        } else {
+            return { error: `unexpected argument '${arg}'` };
+        }
+    }
+    return parsed;
 }
 
 /** Whether a built bundle embeds the version as LIB_VERSION, tolerant of spacing, minification and quotes. */
@@ -229,11 +288,15 @@ function checkVersions() {
 }
 
 /**
- * Packs the four packages with `pnpm pack` into `outDir` (which must be empty or absent) and checks each tarball.
+ * Packs the four packages with `pnpm pack` into `outDir` and checks each tarball. With `clean`, outDir is emptied
+ * first (only for release-tarballs/); otherwise it must already be absent or empty.
  * Returns the tarballs in publish order with their integrity. Exits listing every problem found.
  */
-function packAndCheck(version, outDir) {
-    fs.rmSync(outDir, { recursive: true, force: true });
+function packAndCheck(version, outDir, { clean }) {
+    // Only the default release-tarballs/ folder is ours to wipe; any other directory was checked by outDirProblem.
+    if (clean) {
+        fs.rmSync(outDir, { recursive: true, force: true });
+    }
     fs.mkdirSync(outDir, { recursive: true });
     const problems = [];
     const tarballs = [];
@@ -312,22 +375,6 @@ function bump(version) {
     );
 }
 
-/** Returns the value following `flag` in args, or null if the flag is absent. */
-function flagValue(args, flag, pattern) {
-    const index = args.indexOf(flag);
-    if (index === -1) {
-        return null;
-    }
-    const value = args[index + 1];
-    // The value reaches a command line, so accept only what a real one looks like.
-    if (value === undefined || value.startsWith("-") || !pattern.test(value)) {
-        fail(
-            `${flag} requires a value matching ${pattern}, got '${value ?? ""}'`,
-        );
-    }
-    return value;
-}
-
 function git(...args) {
     return execFileSync("git", args, {
         cwd: repoRoot,
@@ -336,13 +383,9 @@ function git(...args) {
     }).trim();
 }
 
-/** The tag HEAD is exactly on, or null. */
-function headTag() {
-    try {
-        return git("describe", "--tags", "--exact-match");
-    } catch {
-        return null;
-    }
+/** Every tag that points at HEAD. */
+function headTags() {
+    return git("tag", "--points-at", "HEAD").split("\n").filter(Boolean);
 }
 
 function run(command, args) {
@@ -351,28 +394,32 @@ function run(command, args) {
 }
 
 function pack(args) {
-    const dryRun = args.includes("--dry-run");
-    const requested = args.find((arg) => !arg.startsWith("-"));
-    if (requested === undefined || !versionRe.test(requested)) {
+    const parsed = parsePackArgs(args);
+    if (
+        parsed.error ||
+        parsed.version === null ||
+        !versionRe.test(parsed.version)
+    ) {
         fail(
-            "usage: npm run release:pack -- <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]; <version> is X.Y.Z or X.Y.Z-rc.N",
+            `${parsed.error ? `${parsed.error}; ` : ""}usage: npm run release:pack -- <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]; <version> is X.Y.Z or X.Y.Z-rc.N`,
         );
     }
-    const out = flagValue(args, "--out", /^[^\0]+$/);
+    const { dryRun, out } = parsed;
+    const requested = parsed.version;
     const version = checkVersions();
     if (requested !== version) {
         fail(
             `the packages are at ${version}, not ${requested}. Run 'node scripts/release.js bump ${requested}' or check out the release.`,
         );
     }
-    const tag = flagValue(args, "--tag", /\S/) ?? distTag(version);
+    const tag = parsed.tag ?? distTag(version);
     const badTag = distTagProblem(version, tag);
     if (badTag) {
         fail(badTag);
     }
 
     const dirty = git("status", "--porcelain").length > 0;
-    const problem = tagProblem(version, headTag());
+    const problem = tagProblem(version, headTags());
     if (dryRun) {
         console.warn(
             "release: DRY RUN. A rehearsal only: the tag check is skipped, so these tarballs must NOT be published.",
@@ -394,6 +441,22 @@ function pack(args) {
         }
     }
 
+    const outDir = path.resolve(
+        out ??
+            (dryRun
+                ? fs.mkdtempSync(path.join(os.tmpdir(), "ably-echo-rehearsal-"))
+                : defaultTarballDir),
+    );
+    if (out !== null) {
+        const outProblem = outDirProblem(outDir, [
+            repoRoot,
+            git("rev-parse", "--show-toplevel"),
+        ]);
+        if (outProblem) {
+            fail(outProblem);
+        }
+    }
+
     // A clean build, always: a stale git-ignored dist/ is how 1.1.0 shipped old code. Never rely on prepublish
     // scripts, which `ignore-scripts=true` skips.
     for (const dir of packageDirs) {
@@ -405,13 +468,9 @@ function pack(args) {
     run("pnpm", ["install", "--frozen-lockfile"]);
     run("pnpm", ["build"]);
 
-    const outDir = path.resolve(
-        out ??
-            (dryRun
-                ? fs.mkdtempSync(path.join(os.tmpdir(), "ably-echo-rehearsal-"))
-                : defaultTarballDir),
-    );
-    const tarballs = packAndCheck(version, outDir);
+    const tarballs = packAndCheck(version, outDir, {
+        clean: out === null && !dryRun,
+    });
 
     console.log(`\nrelease: the four tarballs for ${version} are in ${outDir}`);
     for (const entry of tarballs) {
@@ -445,7 +504,9 @@ function pack(args) {
 function check(args) {
     const version = checkVersions();
     if (args.includes("--pack")) {
-        const tarballs = packAndCheck(version, defaultTarballDir);
+        const tarballs = packAndCheck(version, defaultTarballDir, {
+            clean: true,
+        });
         console.log(
             `release: the four tarballs in release-tarballs/ are ready for ${version}`,
         );
@@ -460,6 +521,8 @@ module.exports = {
     embedsLibVersion,
     entryFiles,
     integrityOf,
+    outDirProblem,
+    parsePackArgs,
     peerRange,
     publishCommands,
     tagProblem,

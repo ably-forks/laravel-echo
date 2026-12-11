@@ -4,6 +4,9 @@
 /* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access, typescript/no-unsafe-return, typescript/no-floating-promises */
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { test } = require("node:test");
 const {
     distTag,
@@ -11,6 +14,8 @@ const {
     embedsLibVersion,
     entryFiles,
     integrityOf,
+    outDirProblem,
+    parsePackArgs,
     peerRange,
     publishCommands,
     tagProblem,
@@ -167,26 +172,136 @@ test("peerDependencies on the core are not workspace ranges in a rewritten manif
     ]);
 });
 
-test("the release tag must be ably-echo-<version> and HEAD must be on it", () => {
-    assert.equal(tagProblem("2.0.0", "ably-echo-2.0.0"), null);
-    assert.equal(tagProblem("2.0.0-rc.1", "ably-echo-2.0.0-rc.1"), null);
-    for (const tag of [
-        "v2.0.0",
-        "2.0.0",
-        "ably-echo-2.0.1",
-        "ably-echo-2.0.0-rc.0",
+test("the release tag must be among the tags on HEAD", () => {
+    assert.equal(tagProblem("2.0.0", ["ably-echo-2.0.0"]), null);
+    assert.equal(tagProblem("2.0.0-rc.1", ["ably-echo-2.0.0-rc.1"]), null);
+    // HEAD may carry several tags: the release tag only has to be one of them.
+    assert.equal(
+        tagProblem("2.0.0", ["latest-build", "ably-echo-2.0.0"]),
+        null,
+    );
+    for (const tags of [
+        ["v2.0.0"],
+        ["2.0.0"],
+        ["ably-echo-2.0.1"],
+        ["ably-echo-2.0.0-rc.0", "other"],
     ]) {
         assert.match(
-            tagProblem("2.0.0", tag),
+            tagProblem("2.0.0", tags),
             /is on the tag .* but the release tag/,
         );
     }
-    for (const tag of [null, undefined, ""]) {
+    for (const tags of [[], null, undefined, [""]]) {
         assert.match(
-            tagProblem("2.0.0", tag),
+            tagProblem("2.0.0", tags),
             /HEAD is not on a tag.*ably-echo-2\.0\.0/,
         );
     }
+});
+
+test("an --out directory must be absent or empty and must not hold the repository", () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "release-out-"));
+    try {
+        const repo = path.join(base, "repo");
+        fs.mkdirSync(path.join(repo, "packages"), { recursive: true });
+        const protectedDirs = [repo];
+
+        assert.equal(
+            outDirProblem(path.join(base, "absent"), protectedDirs),
+            null,
+        );
+        const empty = path.join(base, "empty");
+        fs.mkdirSync(empty);
+        assert.equal(outDirProblem(empty, protectedDirs), null);
+
+        const full = path.join(base, "full");
+        fs.mkdirSync(full);
+        fs.writeFileSync(path.join(full, "keep.txt"), "x");
+        assert.match(outDirProblem(full, protectedDirs), /is not empty/);
+        assert.ok(fs.existsSync(path.join(full, "keep.txt")));
+
+        const file = path.join(base, "file");
+        fs.writeFileSync(file, "x");
+        assert.match(outDirProblem(file, protectedDirs), /not a directory/);
+
+        // The repository itself, a directory containing it, and a relative path to either.
+        for (const dir of [
+            repo,
+            base,
+            path.parse(base).root,
+            path.join(repo, "packages", ".."),
+        ]) {
+            assert.match(
+                outDirProblem(dir, protectedDirs),
+                /contains, the repository|is, or contains/,
+                dir,
+            );
+        }
+        // A directory inside the repository is allowed when empty or absent.
+        assert.equal(
+            outDirProblem(path.join(repo, "out"), protectedDirs),
+            null,
+        );
+        // A sibling whose name starts like the repository's is not the repository.
+        assert.equal(
+            outDirProblem(path.join(base, "repo-out"), protectedDirs),
+            null,
+        );
+    } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+    }
+});
+
+test("pack arguments: the version is the first non-flag argument that is not a flag's value", () => {
+    assert.deepEqual(parsePackArgs(["2.0.0"]), {
+        version: "2.0.0",
+        dryRun: false,
+        out: null,
+        tag: null,
+    });
+    assert.deepEqual(
+        parsePackArgs(["2.0.0", "--dry-run", "--out", "d", "--tag", "next"]),
+        {
+            version: "2.0.0",
+            dryRun: true,
+            out: "d",
+            tag: "next",
+        },
+    );
+    // Flags before the version, and a flag value that looks like a version.
+    assert.deepEqual(parsePackArgs(["--out", "dir", "2.0.0"]), {
+        version: "2.0.0",
+        dryRun: false,
+        out: "dir",
+        tag: null,
+    });
+    assert.deepEqual(parsePackArgs(["--dry-run", "--tag", "2.0.0", "2.0.1"]), {
+        version: "2.0.1",
+        dryRun: true,
+        out: null,
+        tag: "2.0.0",
+    });
+    // No version: a flag's value is never taken for it.
+    assert.equal(parsePackArgs(["--tag", "2.0.0"]).version, null);
+    assert.equal(parsePackArgs(["--out", "2.0.0"]).version, null);
+    assert.equal(parsePackArgs([]).version, null);
+    // Bad input.
+    assert.match(
+        parsePackArgs(["2.0.0", "--out"]).error,
+        /--out requires a value/,
+    );
+    assert.match(
+        parsePackArgs(["2.0.0", "--tag", "--dry-run"]).error,
+        /--tag requires a value/,
+    );
+    assert.match(
+        parsePackArgs(["2.0.0", "--force"]).error,
+        /unknown option --force/,
+    );
+    assert.match(
+        parsePackArgs(["2.0.0", "2.0.1"]).error,
+        /unexpected argument '2.0.1'/,
+    );
 });
 
 test("a dist-tag must be a name, and a release candidate must not take latest", () => {
