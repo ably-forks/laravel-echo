@@ -80,8 +80,7 @@
         "dist"
     ],
     "publishConfig": {
-        "access": "public",
-        "provenance": true
+        "access": "public"
     },
     "dependencies": {
         "@ably/pubsub-device": "^3.0.0"
