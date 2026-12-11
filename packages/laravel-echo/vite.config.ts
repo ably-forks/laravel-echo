@@ -79,7 +79,14 @@ const config: UserConfig = (() => {
             rollupOptions: {
                 external: (id: string) =>
                     optionalPeers.includes(id) || isAblyDevice(id),
-                output: { globals },
+                output: {
+                    globals,
+                    // Minified, but keep top-level names. The build imports the external @ably/pubsub-device as a
+                    // namespace, and mangling would give that binding the same short name as the class expressions
+                    // ("e"). webpack 5.75.0 to 5.83.1 resolve a class expression's own name to the import and fail
+                    // with "export '_defaultOptions' (imported as 'e') was not found". webpack 5.84.0 fixes it.
+                    minify: { mangle: { toplevel: false } },
+                },
             },
             emptyOutDir: true,
             ...common,
