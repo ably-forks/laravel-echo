@@ -9,7 +9,8 @@
  *       move every version site (the four versions and the adapters' peer range) to <version>
  *   node scripts/release.js check [--pack]
  *       check that every version site agrees (also run in CI); --pack also packs the four packages from the
- *       existing build into release-tarballs/ and checks each tarball, without building
+ *       existing build into a temporary folder and checks each tarball, without building (release-tarballs/
+ *       is not touched)
  *   node scripts/release.js pack <version> [--dry-run] [--out <dir>] [--tag <dist-tag>]
  *       `npm run release:pack -- <version>`: clean build, pack the four packages, check each tarball and print
  *       its integrity and the `npm publish` commands. Run it on a checkout of the tag ably-echo-<version>.
@@ -287,69 +288,114 @@ function checkVersions() {
     return version;
 }
 
-/**
- * Packs the four packages with `pnpm pack` into `outDir` and checks each tarball. With `clean`, outDir is emptied
- * first (only for release-tarballs/); otherwise it must already be absent or empty.
- * Returns the tarballs in publish order with their integrity. Exits listing every problem found.
- */
-function packAndCheck(version, outDir, { clean }) {
-    // Only the default release-tarballs/ folder is ours to wipe; any other directory was checked by outDirProblem.
-    if (clean) {
-        fs.rmSync(outDir, { recursive: true, force: true });
+/** Deletes the tarballs this run created (and nothing else), ignoring any that are already gone. */
+function discardTarballs(files) {
+    for (const file of files) {
+        fs.rmSync(file, { force: true });
     }
+}
+
+/**
+ * Removes a directory made by mkdtemp under the system temp directory, and refuses any other path: this is the only
+ * recursive delete in the script besides release-tarballs/.
+ */
+function removeOwnTempDir(dir, prefix) {
+    const resolved = path.resolve(dir);
+    const tmp = fs.realpathSync(os.tmpdir());
+    const parent = fs.existsSync(path.dirname(resolved))
+        ? fs.realpathSync(path.dirname(resolved))
+        : path.dirname(resolved);
+    if (parent !== tmp || !path.basename(resolved).startsWith(prefix)) {
+        return false;
+    }
+    fs.rmSync(resolved, { recursive: true, force: true });
+    return true;
+}
+
+/**
+ * Packs the four packages with `pnpm pack` into `outDir` (absent or empty, checked by the caller) and checks each
+ * tarball. Returns the tarballs in publish order with their integrity. Throws, after deleting the tarballs it
+ * created, if a command fails or any tarball is not publishable.
+ */
+function packAndCheck(version, outDir) {
     fs.mkdirSync(outDir, { recursive: true });
     const problems = [];
     const tarballs = [];
-    for (const dir of packageDirs) {
-        const name = readJson(`${dir}/package.json`).name;
-        const out = execFileSync(
-            "pnpm",
-            ["pack", "--json", "--pack-destination", outDir],
-            { cwd: path.join(repoRoot, dir), encoding: "utf8" },
-        );
-        const file = JSON.parse(out.slice(out.indexOf("{"))).filename;
-        const files = execFileSync("tar", ["-tzf", file], {
-            encoding: "utf8",
-        })
-            .split("\n")
-            .filter(Boolean)
-            .map((entry) => entry.replace(/^package\//, ""));
-        const read = (member) =>
-            execFileSync("tar", ["-xzOf", file, `package/${member}`], {
-                encoding: "utf8",
-                maxBuffer: 64 * 1024 * 1024,
+    const created = [];
+    try {
+        for (const dir of packageDirs) {
+            const name = readJson(`${dir}/package.json`).name;
+            let file;
+            try {
+                const out = execFileSync(
+                    "pnpm",
+                    ["pack", "--json", "--pack-destination", outDir],
+                    {
+                        cwd: path.join(repoRoot, dir),
+                        encoding: "utf8",
+                        stdio: ["ignore", "pipe", "inherit"],
+                    },
+                );
+                file = JSON.parse(out.slice(out.indexOf("{"))).filename;
+            } catch {
+                throw new Error(
+                    `pnpm pack failed in ${dir}; see the output above`,
+                );
+            }
+            created.push(file);
+            const read = (args) => {
+                try {
+                    return execFileSync("tar", args, {
+                        encoding: "utf8",
+                        maxBuffer: 64 * 1024 * 1024,
+                    });
+                } catch {
+                    throw new Error(`tar could not read ${file}`);
+                }
+            };
+            const files = read(["-tzf", file])
+                .split("\n")
+                .filter(Boolean)
+                .map((entry) => entry.replace(/^package\//, ""));
+            const readMember = (member) =>
+                read(["-xzOf", file, `package/${member}`]);
+            const manifest = JSON.parse(readMember("package.json"));
+            const found = tarballProblems(manifest, files, version, name);
+            if (path.basename(file) !== tarballName(name, version)) {
+                found.push(
+                    `the tarball is named ${path.basename(file)}, not ${tarballName(name, version)}`,
+                );
+            }
+            // A dist built for another version (the 1.1.0 stale-dist lesson) embeds the wrong version.
+            if (
+                dir === packageDirs[0] &&
+                files.includes("dist/echo.js") &&
+                !embedsLibVersion(readMember("dist/echo.js"), version)
+            ) {
+                found.push(
+                    `dist/echo.js does not embed ${version} (stale build?)`,
+                );
+            }
+            for (const problem of found) {
+                problems.push(`${path.basename(file)}: ${problem}`);
+            }
+            tarballs.push({
+                name,
+                file,
+                integrity: integrityOf(fs.readFileSync(file)),
             });
-        const manifest = JSON.parse(read("package.json"));
-        const found = tarballProblems(manifest, files, version, name);
-        if (path.basename(file) !== tarballName(name, version)) {
-            found.push(
-                `the tarball is named ${path.basename(file)}, not ${tarballName(name, version)}`,
+            console.log(
+                `release: packed ${path.basename(file)} (${files.length} files, ${entryFiles(manifest).length} entry files)`,
             );
         }
-        // A dist built for another version (the 1.1.0 stale-dist lesson) embeds the wrong version.
-        if (
-            dir === packageDirs[0] &&
-            files.includes("dist/echo.js") &&
-            !embedsLibVersion(read("dist/echo.js"), version)
-        ) {
-            found.push(`dist/echo.js does not embed ${version} (stale build?)`);
+        if (problems.length > 0) {
+            throw new Error(
+                `the release tarballs are not publishable:\n  ${problems.join("\n  ")}`,
+            );
         }
-        for (const problem of found) {
-            problems.push(`${path.basename(file)}: ${problem}`);
-        }
-        tarballs.push({
-            name,
-            file,
-            integrity: integrityOf(fs.readFileSync(file)),
-        });
-        console.log(
-            `release: packed ${path.basename(file)} (${files.length} files, ${entryFiles(manifest).length} entry files)`,
-        );
-    }
-    if (problems.length > 0) {
-        fail(
-            `the release tarballs are not publishable:\n  ${problems.join("\n  ")}`,
-        );
+    } catch (error) {
+        discardTarballs(created);
+        throw error;
     }
     return tarballs;
 }
@@ -400,7 +446,11 @@ function headTags() {
 
 function run(command, args) {
     console.log(`release: $ ${command} ${args.join(" ")}`);
-    execFileSync(command, args, { cwd: repoRoot, stdio: "inherit" });
+    try {
+        execFileSync(command, args, { cwd: repoRoot, stdio: "inherit" });
+    } catch {
+        fail(`${command} ${args.join(" ")} failed; see the output above`);
+    }
 }
 
 function pack(args) {
@@ -471,7 +521,7 @@ function pack(args) {
     for (const tool of ["pnpm", "npm", "tar"]) {
         if (toolMissing(tool)) {
             fail(
-                `${tool} is not installed or not on PATH; nothing was changed`,
+                `${tool} cannot be run ('${tool} --version' failed): it is not installed, not on PATH or broken; nothing was changed`,
             );
         }
     }
@@ -487,9 +537,16 @@ function pack(args) {
     run("pnpm", ["install", "--frozen-lockfile"]);
     run("pnpm", ["build"]);
 
-    const tarballs = packAndCheck(version, outDir, {
-        clean: out === null && !dryRun,
-    });
+    // Only release-tarballs/ is ours to wipe; any other directory was checked by outDirProblem.
+    if (out === null && !dryRun) {
+        fs.rmSync(outDir, { recursive: true, force: true });
+    }
+    let tarballs;
+    try {
+        tarballs = packAndCheck(version, outDir);
+    } catch (error) {
+        fail(error.message);
+    }
 
     console.log(`\nrelease: the four tarballs for ${version} are in ${outDir}`);
     for (const entry of tarballs) {
@@ -523,11 +580,23 @@ function pack(args) {
 function check(args) {
     const version = checkVersions();
     if (args.includes("--pack")) {
-        const tarballs = packAndCheck(version, defaultTarballDir, {
-            clean: true,
-        });
+        // A temporary folder, so that this never touches release-tarballs/, which a release may depend on.
+        const prefix = "ably-echo-check-";
+        const outDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+        let failure = null;
+        let tarballs = [];
+        try {
+            tarballs = packAndCheck(version, outDir);
+        } catch (error) {
+            failure = error;
+        } finally {
+            removeOwnTempDir(outDir, prefix);
+        }
+        if (failure) {
+            fail(failure.message);
+        }
         console.log(
-            `release: the four tarballs in release-tarballs/ are ready for ${version}`,
+            `release: the four tarballs are packable and complete for ${version}`,
         );
         return tarballs;
     }
@@ -536,6 +605,7 @@ function check(args) {
 
 module.exports = {
     distTag,
+    discardTarballs,
     distTagProblem,
     embedsLibVersion,
     entryFiles,
@@ -544,6 +614,7 @@ module.exports = {
     parsePackArgs,
     peerRange,
     publishCommands,
+    removeOwnTempDir,
     tagProblem,
     toolMissing,
     tarballName,

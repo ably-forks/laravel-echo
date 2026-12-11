@@ -10,6 +10,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const {
     distTag,
+    discardTarballs,
     distTagProblem,
     embedsLibVersion,
     entryFiles,
@@ -18,6 +19,7 @@ const {
     parsePackArgs,
     peerRange,
     publishCommands,
+    removeOwnTempDir,
     tagProblem,
     tarballName,
     tarballProblems,
@@ -405,4 +407,42 @@ test("the publish commands publish the tarballs, never folders, core first, then
 test("a missing tool is detected before anything is deleted", () => {
     assert.equal(toolMissing("ably-echo-no-such-tool-xyz"), true);
     assert.equal(toolMissing("node"), false);
+});
+
+test("a failed check discards only the tarballs this run created", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "release-discard-"));
+    try {
+        const made = [path.join(dir, "a.tgz"), path.join(dir, "b.tgz")];
+        const other = path.join(dir, "keep.tgz");
+        for (const file of [...made, other]) {
+            fs.writeFileSync(file, "x");
+        }
+        fs.rmSync(made[1]);
+        discardTarballs(made);
+        assert.deepEqual(fs.readdirSync(dir), ["keep.tgz"]);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("only the script's own temp folder is removed recursively", () => {
+    const prefix = "release-own-";
+    const own = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    fs.writeFileSync(path.join(own, "x.tgz"), "x");
+    assert.equal(removeOwnTempDir(own, prefix), true);
+    assert.equal(fs.existsSync(own), false);
+
+    // Wrong prefix, a folder outside the temp directory, and the temp directory itself are refused.
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), "release-other-"));
+    const outside = fs.mkdtempSync(path.join(__dirname, "release-own-"));
+    try {
+        assert.equal(removeOwnTempDir(other, prefix), false);
+        assert.equal(fs.existsSync(other), true);
+        assert.equal(removeOwnTempDir(outside, prefix), false);
+        assert.equal(fs.existsSync(outside), true);
+        assert.equal(removeOwnTempDir(os.tmpdir(), prefix), false);
+    } finally {
+        fs.rmSync(other, { recursive: true, force: true });
+        fs.rmSync(outside, { recursive: true, force: true });
+    }
 });
