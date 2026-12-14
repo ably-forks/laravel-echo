@@ -24,10 +24,10 @@ echo/
 
 ## Getting Started
 
-Clone the repository and install the dependencies:
+Fork the repository on GitHub. A fork copies only the default branch unless "Copy the default branch only" is unticked, so untick it (or fetch `2.x` from the upstream remote). Then clone your fork, so that `origin` is the remote you can push to, and install the dependencies:
 
 ```sh
-git clone -b 2.x https://github.com/ably-forks/laravel-echo.git echo
+git clone -b 2.x https://github.com/<your-username>/laravel-echo.git echo
 cd echo
 pnpm install
 ```
@@ -115,7 +115,7 @@ The one-off oxfmt reformat of the Ably sources is listed in `.git-blame-ignore-r
 - Follow these steps to change the code:
     1. Fork the repository.
     2. Create your feature branch (`git checkout -b my-new-feature`).
-    3. Commit your changes (`git commit -am 'Add some feature'`).
+    3. Commit your changes: stage any new files first (`git add <file>`), because `git commit -am` only includes files that Git already tracks (`git commit -am 'Add some feature'`).
     4. Make sure you have added suitable tests and that the checks above pass (`CI=true pnpm test` runs the test suite once).
     5. Push to the branch (`git push origin my-new-feature`).
     6. Create a new pull request.
