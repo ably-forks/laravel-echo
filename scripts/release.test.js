@@ -65,13 +65,13 @@ test("a release candidate never gets the dist-tag latest", () => {
 
 const reactManifest = {
     version: "2.0.0",
-    main: "dist/index.common.js",
+    main: "dist/index.common.cjs",
     module: "dist/index.js",
     types: "dist/index.d.ts",
     exports: {
         ".": {
             types: "./dist/index.d.ts",
-            "react-native": "./dist/index.common.js",
+            "react-native": "./dist/index.common.cjs",
             import: "./dist/index.js",
             require: "./dist/index.common.cjs",
         },
@@ -83,7 +83,6 @@ const reactManifest = {
 const reactFiles = [
     "package.json",
     "README.md",
-    "dist/index.common.js",
     "dist/index.common.cjs",
     "dist/index.js",
     "dist/index.d.ts",
@@ -94,7 +93,6 @@ test("entry files cover main, module, types, svelte and every exports target", (
     assert.deepEqual(entryFiles(reactManifest), [
         "dist/echo-react.iife.js",
         "dist/index.common.cjs",
-        "dist/index.common.js",
         "dist/index.d.ts",
         "dist/index.js",
     ]);
