@@ -23,7 +23,11 @@ import {
 import waitForExpect from "wait-for-expect";
 import { setup, tearDown } from "./setup/sandbox";
 import { MockAuthServer } from "./setup/mock-auth-server";
-import { closeConnection, waitWithDiagnostics } from "./setup/utils";
+import {
+    closeConnection,
+    presenceMember,
+    waitWithDiagnostics,
+} from "./setup/utils";
 
 vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 });
 
@@ -190,17 +194,48 @@ describe("authEndpoint end to end", () => {
     }) => {
         mode = "ok";
         const echo = makeEcho();
+        // This client's own enter is not a reliable event: when it lands during the initial presence sync, Ably folds
+        // it into the sync as `present` and here() would not fire for it. So wait until this client has synced its
+        // own membership through authEndpoint, then join as a second member and expect it in the list.
+        const OTHER = { id: "other@github.com", name: "other" };
+        const otherAuthServer = new MockAuthServer(testApp.keys[0].keyStr);
+        otherAuthServer.clientId = OTHER.id;
+        otherAuthServer.userInfo = { ...OTHER };
+        const other = new Echo({
+            broadcaster: "ably",
+            endpoint: "nonprod:sandbox",
+            requestTokenFn: otherAuthServer.getSignedToken,
+        });
+        clients.push(other);
         const presenceChannel = echo.join("r7p") as AblyPresenceChannel;
+        const subscribed = new Promise<void>((resolve) =>
+            presenceChannel.subscribed(() => resolve()),
+        );
         const members = await waitWithDiagnostics(
-            new Promise<any[]>((resolve, reject) =>
-                presenceChannel.here(resolve).error(reject),
-            ),
+            new Promise<any[]>((resolve, reject) => {
+                presenceChannel
+                    .here((list: any[], err?: unknown) => {
+                        if (err) return reject(err);
+                        if (list.some((m) => m.id === OTHER.id)) resolve(list);
+                    })
+                    .error(reject);
+                subscribed
+                    .then(() =>
+                        presenceMember(
+                            presenceChannel.channel,
+                            mockAuthServer.userInfo.id,
+                        ),
+                    )
+                    .then(() => other.join("r7p"))
+                    .catch(reject);
+            }),
             "here() with the member list",
             task,
             echo,
             presenceChannel,
         );
-        expect(Array.isArray(members)).toBe(true);
+        expect(members).toContainEqual(OTHER);
+        expect(members).toContainEqual(mockAuthServer.userInfo);
     });
 
     test("channel request returning {} -> error() gets code 50000 and the connection stays connected", async () => {
