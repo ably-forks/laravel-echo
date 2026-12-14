@@ -61,8 +61,10 @@ const coreName = "@ably/laravel-echo";
 // X.Y.Z or X.Y.Z-rc.N, without leading zeros.
 const versionRe =
     /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))(-rc\.(?:0|[1-9]\d*))?$/;
-// What npm accepts as a dist-tag here: not a valid semver range, so `1.x` is out, `latest-1` is fine.
+// What npm accepts as a dist-tag here: a name, not a valid semver range. npm refuses `1.x`, `v2`, `x` and `v2.0.0`; `latest-1` and `v2-beta` are fine.
 const distTagRe = /^[A-Za-z][A-Za-z0-9._-]*$/;
+const distTagRangeRe =
+    /^v*(?:(?:\d+|[xX])(?:\.(?:\d+|[xX])){0,2}|\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 
 function readJson(relPath) {
     return JSON.parse(fs.readFileSync(path.join(repoRoot, relPath), "utf8"));
@@ -96,8 +98,8 @@ function distTag(version) {
 
 /** The problem with the dist-tag chosen for a version, or null. */
 function distTagProblem(version, tag) {
-    if (!distTagRe.test(tag)) {
-        return `'${tag}' is not a usable npm dist-tag (a name such as next, latest or latest-1)`;
+    if (!distTagRe.test(tag) || distTagRangeRe.test(tag)) {
+        return `'${tag}' is not a usable npm dist-tag (a name such as next, latest or latest-1, that does not look like a version or a range such as v2, x or 1.x)`;
     }
     if (version.includes("-") && tag === "latest") {
         return `the release candidate ${version} must not be tagged latest`;

@@ -313,12 +313,28 @@ test("pack arguments: the version is the first non-flag argument that is not a f
 test("a dist-tag must be a name, and a release candidate must not take latest", () => {
     assert.equal(distTagProblem("2.0.0", "latest"), null);
     assert.equal(distTagProblem("2.0.0", "latest-1"), null);
+    for (const tag of ["v2-beta", "x-beta"]) {
+        assert.equal(distTagProblem("2.0.0", tag), null, tag);
+    }
     assert.equal(distTagProblem("2.0.0-rc.0", "next"), null);
     assert.match(
         distTagProblem("2.0.0-rc.0", "latest"),
         /must not be tagged latest/,
     );
-    for (const tag of ["1.x", "2", "", "-x", "a b"]) {
+    for (const tag of [
+        "1.x",
+        "2",
+        "",
+        "-x",
+        "a b",
+        "v2",
+        "x",
+        "X",
+        "v2.0.0",
+        "x.1",
+        "v2.x",
+        "v1.2.3-rc.1",
+    ]) {
         assert.match(
             distTagProblem("2.0.0", tag),
             /not a usable npm dist-tag/,
