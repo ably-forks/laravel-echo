@@ -32,7 +32,7 @@ See [UPDATING.md](UPDATING.md#breaking-changes) for each one and what to do.
 - Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and every connection, including a guest's, has a client ID.
 - `socketId()` returns `undefined` until the connection is up (1.1.1 returned a placeholder string).
 - The package is `"type": "module"` with an `exports` map, so deep imports no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The build target is ES2022.
-- A custom `broadcaster` must be a class. Custom connectors must implement `connectionStatus()` and `onConnectionChange()`.
+- A custom `broadcaster` must be a constructor (a class, or a plain `function` used with `new`). Custom connectors must implement `connectionStatus()` and `onConnectionChange()`.
 - TypeScript: `Echo` and `Connector` are generic, channel methods return `this`, and `whisper()` takes an object.
 - `pusher-js` and `socket.io-client` are optional peer dependencies. The framework packages don't inject `Pusher`: `pusher` and `reverb` users pass `Pusher` or set `window.Pusher`.
 - `ably` means the native Ably connector, also in the framework packages. Laravel's built-in `ably` broadcaster is not supported.
