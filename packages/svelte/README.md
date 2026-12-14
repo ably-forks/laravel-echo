@@ -130,7 +130,7 @@ With Ably, the status comes from Ably's connection state, mapped as in [`@ably/l
 
 `useConnectionStatus` and `useSocketId` subscribe through `echo().onConnectionChange()`, so they keep working after `echo().connect()`. As upstream, they stay on the Echo instance they started with if you call `configureEcho()` again.
 
-**Logout.** Like upstream, there is nothing to call: log out by navigating to a page that doesn't mount the channel runes, as the Laravel starter kits do (they redirect to `/`). The runes leave their channels when their component is destroyed, and the next page subscribes as the new identity. Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while components that use the runes are mounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
+**Logout.** Like upstream, there is nothing to call: log out by navigating to a page that doesn't mount the channel runes, as the Laravel starter kits do (they redirect to `/`). The runes leave their channels when their component is destroyed, and a full page load then starts fresh as the new identity (without a reload, a channel the old token already covers can attach under the old identity until the token renews). Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while components that use the runes are mounted: the runes keep their channels bound to the old connection, so navigate away first (or do a full page load), or call `echo().connect()` only when none is mounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
 
 ### `useSocketId`
 
