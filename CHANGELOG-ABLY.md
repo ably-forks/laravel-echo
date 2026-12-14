@@ -4,13 +4,13 @@
 
 [Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.1...ably-echo-2.0.0)
 
-Echo 2.0.0 is a major release. It syncs the fork with upstream `laravel/echo` 2.x and adds React, Vue and Svelte packages. It works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID. The Echo API, the Ably channel names and the auth endpoint contract are unchanged, so most apps that use the `ably` broadcaster change only the install line.
+Echo 2.0.0 is a major release. It syncs the fork with upstream `laravel/echo` 2.x and adds React, Vue and Svelte packages. With the `ably` broadcaster, it works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID. The Echo API, the Ably channel names and the auth endpoint contract are unchanged, so most apps that use the `ably` broadcaster change only the install line.
 
 Please refer to [UPDATING.md](UPDATING.md#1x--200) for the full details, including every breaking change.
 
 ### What you need to do
 
-1. **Upgrade laravel-broadcaster and Echo together:** laravel-broadcaster 2.0.0 and `@ably/laravel-echo` 2.0.0, deployed in the same release. Mixed versions are not supported. Apps that stay on laravel-broadcaster 1.x stay on Echo 1.1.x. See [Upgrade order](UPDATING.md#upgrade-order).
+1. **Upgrade laravel-broadcaster and Echo together (`ably` broadcaster):** laravel-broadcaster 2.0.0 and `@ably/laravel-echo` 2.0.0, deployed in the same release. Mixed versions are not supported. Apps that stay on laravel-broadcaster 1.x stay on Echo 1.1.x. See [Upgrade order](UPDATING.md#upgrade-order).
 2. **Install the new version:** run `npm install @ably/laravel-echo@^2`. Use Node.js 22 or later to install and build, and a bundler that understands ES2022 syntax.
 3. **Remove the MAU option from your server config:** laravel-broadcaster 2.x always issues guest client IDs.
 4. **Check the [breaking changes](UPDATING.md#breaking-changes)**, in particular if you use TypeScript, a custom connector, `socketId()`, deep imports, or the `pusher`, `reverb` or `socket.io` broadcasters.
@@ -29,10 +29,10 @@ Please refer to [UPDATING.md](UPDATING.md#1x--200) for the full details, includi
 
 See [UPDATING.md](UPDATING.md#breaking-changes) for each one and what to do.
 
-- Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and every connection, including a guest's, has a client ID.
+- With the `ably` broadcaster, Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and every connection, including a guest's, has a client ID.
 - `socketId()` returns `undefined` until the connection is up (1.1.1 returned a placeholder string).
 - The package is `"type": "module"` with an `exports` map, so deep imports no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The build target is ES2022.
-- A custom `broadcaster` must be a class. Custom connectors must implement `connectionStatus()` and `onConnectionChange()`.
+- A custom `broadcaster` must be a constructor (a class, or a plain `function` used with `new`). Custom connectors must implement `connectionStatus()` and `onConnectionChange()`.
 - TypeScript: `Echo` and `Connector` are generic, channel methods return `this`, and `whisper()` takes an object.
 - `pusher-js` and `socket.io-client` are optional peer dependencies. The framework packages don't inject `Pusher`: `pusher` and `reverb` users pass `Pusher` or set `window.Pusher`.
 - `ably` means the native Ably connector, also in the framework packages. Laravel's built-in `ably` broadcaster is not supported.

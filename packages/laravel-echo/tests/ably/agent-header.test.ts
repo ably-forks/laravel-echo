@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "vite-plus/test";
 /**
- * R16: assert the real Ably-Agent header (not device internals or the private httpRequester): it must carry
- * laravel-echo/<version> and the ably-pubsub-device declaration that drives MAU billing. R14: LIB_VERSION guard.
+ * Asserts the real Ably-Agent header (not device internals or the private httpRequester): it must carry
+ * laravel-echo/<version> and the ably-pubsub-device declaration that drives MAU billing. Also guards that LIB_VERSION is set.
  */
 import { readFileSync } from "fs";
 import * as http from "http";
@@ -61,7 +61,7 @@ describe("Ably-Agent header", () => {
         echo.disconnect();
     });
 
-    test("R14 guard: LIB_VERSION equals package.json version", () => {
+    test("guard: LIB_VERSION equals package.json version", () => {
         expect(AblyConnector.LIB_VERSION).toBe(pkg.version);
     });
 });

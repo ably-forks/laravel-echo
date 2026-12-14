@@ -1,6 +1,6 @@
 import { vi, describe, test, expect } from "vite-plus/test";
 /**
- * The pre-attach authorize hook is per client (review P2): two Echo clients of one ably build each use their own
+ * The pre-attach authorize hook is per client: two Echo clients of one ably build each use their own
  * authorizer, and a client Echo doesn't own attaches through ably's original _attach.
  * Own file: attach.ts patches the RealtimeChannel prototype once per module instance.
  */
@@ -49,7 +49,7 @@ const attach = (client: any, name: string) => {
     return { ch, cb };
 };
 
-describe("P2 pre-attach authorize hook per client", () => {
+describe("pre-attach authorize hook per client", () => {
     const build = makeBuild();
 
     test("two Echo clients of one build each call their own authorizer", () => {

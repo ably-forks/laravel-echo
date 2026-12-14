@@ -7,8 +7,8 @@ import {
     afterEach,
 } from "vite-plus/test";
 /**
- * clientId switching without network. E1 authOptionsForToken, E2 re-armable 40102 handler, E3 switch window,
- * E4 error de-dup and an MAU 40161 attach failure (no unhandled rejection).
+ * clientId switching without network. authOptionsForToken, the re-armable 40102 handler, the switch window,
+ * error de-duplication and an MAU 40161 attach failure (no unhandled rejection).
  */
 import { AblyChannel, AblyPresenceChannel } from "../../src/channel";
 import { AblyAuth } from "../../src/channel/ably/auth";
@@ -63,7 +63,7 @@ const failedWith = (code: number) => ({
 });
 const SWITCH = 40102;
 
-describe("E2: the 40102 handler is re-armed only by `connected`", () => {
+describe("the 40102 handler is re-armed only by `connected`", () => {
     test("one connect() per failure episode", () => {
         const client = makeFakeAblyClient("user1");
         makeAuth(client).allowReconnectOnUserLogin();
@@ -77,7 +77,7 @@ describe("E2: the 40102 handler is re-armed only by `connected`", () => {
     });
 });
 
-describe("E1: authOptionsForToken", () => {
+describe("authOptionsForToken", () => {
     test("unset clientId -> user token: no clientId key", () => {
         const auth = makeAuth(makeFakeAblyClient(undefined));
         const options: any = auth.authOptionsForToken(tokenFor("user1"));
@@ -123,7 +123,7 @@ describe("E1: authOptionsForToken", () => {
     });
 });
 
-describe("E2: a failed state change without a reason", () => {
+describe("a failed state change without a reason", () => {
     test.each([
         ["an undefined reason", { previous: "connecting", current: "failed" }],
         ["no argument", undefined],
@@ -138,7 +138,7 @@ describe("E2: a failed state change without a reason", () => {
     });
 });
 
-describe("E4: one error() call for a state change plus the identical attach() rejection", () => {
+describe("one error() call for a state change plus the identical attach() rejection", () => {
     test("payload is the state-change object", async () => {
         const client = makeFakeAblyClient();
         const fake = client.channels.get("public:dedup");
@@ -196,7 +196,7 @@ const listened = (client: any, name = "public:ch") => {
     return { echoChannel, fake: client.channels.get(name), errorListener };
 };
 
-describe("E3: the identity-switch window", () => {
+describe("the identity-switch window", () => {
     test.each([40161, 80019, 50003])(
         "a real failure with %d inside the window is delivered",
         (code) => {
@@ -470,7 +470,7 @@ describe("switchIdentityOnRenewal: a renewed token that carries another clientId
         ["null", null],
         ["undefined", undefined],
     ])(
-        "cached clientId %s (null -> user): no authorize (ably-js adopts it), but the E3 window opens",
+        "cached clientId %s (null -> user): no authorize (ably-js adopts it), but the identity-switch window opens",
         async (_n, cached) => {
             const { client, renew, fake, errorListener, order } = setup(
                 cached as any,
@@ -601,7 +601,7 @@ describe("switchIdentityOnRenewal: a renewed token that carries another clientId
     });
 });
 
-describe("E3 + E4: a presence channel gets the same failure through its state change and its enter() rejection", () => {
+describe("a presence channel gets the same failure through its state change and its enter() rejection", () => {
     const setup = () => {
         const client = makeFakeAblyClient("user1");
         const fake = client.channels.get("presence:room");
@@ -648,7 +648,7 @@ describe("E3 + E4: a presence channel gets the same failure through its state ch
 
     test("a new 40102 outside the window, on a new enter() attempt, is delivered", async () => {
         const { fake, errorListener, rejectEnter } = setup();
-        fake.transition("attached"); // a later attempt: the E4 count restarts
+        fake.transition("attached"); // a later attempt: the error count restarts
         rejectEnter(ablyError("mismatched clientId", SWITCH)); // no window, no state change reported it
         await settle();
         expect(errorListener).toHaveBeenCalledTimes(1);
@@ -844,7 +844,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         expect(connector.channelsReattachedByAuth).toBe(false); // consumed
     });
 
-    test("(a2) a later reconnect after that does not re-attach either (the latch is disarmed)", () => {
+    test("a later reconnect after that does not re-attach either (the latch is disarmed)", () => {
         const { attachCalls, auth, fail, connect, detachAll } = build();
         fail();
         detachAll();
@@ -871,7 +871,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
     });
 
     test.each(["disconnected", "suspended"])(
-        "(b3) a %s after the flag is set clears it: the next connected re-attaches a failed channel",
+        "a %s after the flag is set clears it: the next connected re-attaches a failed channel",
         (state) => {
             const { connector, auth, attachCalls, fail, connect, detachAll } =
                 build();
@@ -893,7 +893,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         const before = ["disconnected", "suspended"].map(
             (e) => (connection.events[e] || []).length,
         );
-        expect(before).toEqual([2, 2]); // the re-attach latch's and the connection status listener (Phase 06)
+        expect(before).toEqual([2, 2]); // the re-attach latch's and the connection status listener
         echo.connect(); // releases the supplied client's listeners and binds them again
         expect(
             ["disconnected", "suspended"].map(
@@ -903,7 +903,7 @@ describe("channelsReattachedByAuth: the connector skips its re-attach once after
         connector.releaseClient();
     });
 
-    test("(b2) channels that are attached or attaching are not re-attached by the latch after that", () => {
+    test("channels that are attached or attaching are not re-attached by the latch after that", () => {
         const {
             channels,
             connector,

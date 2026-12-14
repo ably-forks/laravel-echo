@@ -19,7 +19,7 @@
         "name": "Taylor Otwell"
     },
     "type": "module",
-    "main": "dist/index.common.js",
+    "main": "dist/index.common.cjs",
     "module": "dist/index.js",
     "types": "dist/index.d.ts",
     "scripts": {
@@ -43,7 +43,7 @@
         "vite-plus": "catalog:"
     },
     "peerDependencies": {
-        "@ably/laravel-echo": "^2.0.0-rc.0",
+        "@ably/laravel-echo": "^2.0.0",
         "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
     },
     "engines": {
@@ -52,7 +52,7 @@
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
-            "react-native": "./dist/index.common.js",
+            "react-native": "./dist/index.common.cjs",
             "import": "./dist/index.js",
             "require": "./dist/index.common.cjs"
         },
@@ -62,7 +62,6 @@
         "dist"
     ],
     "publishConfig": {
-        "access": "public",
-        "provenance": true
+        "access": "public"
     }
 }

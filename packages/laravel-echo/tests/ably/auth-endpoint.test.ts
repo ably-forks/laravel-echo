@@ -9,7 +9,7 @@ import {
 } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 /**
- * R7: the default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
+ * the default Laravel setup (authEndpoint -> fetch) end to end against the Ably sandbox, with a local
  * /broadcasting/auth server backed by MockAuthServer. Every other integration test uses requestTokenFn.
  */
 import * as http from "http";
@@ -171,14 +171,14 @@ describe("authEndpoint end to end", () => {
             const privateChannel = echo.private(
                 "r7login",
             ) as AblyPrivateChannel;
-            const errorSpy = vi.fn(); // E3: the transient 40102 of the switch is suppressed
+            const errorSpy = vi.fn(); // the transient 40102 of the switch is suppressed
             privateChannel.error(errorSpy);
             const channelsReattached = Promise.all([
                 new Promise((resolve) => publicChannel.subscribed(resolve)),
                 new Promise((resolve) => privateChannel.subscribed(resolve)),
             ]);
             await channelsReattached;
-            expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+            expect(errorSpy).toHaveBeenCalledTimes(0);
             expect(privateChannel.channel.state).toBe("attached");
             expect(echo.connector.ablyAuth!.existingToken()!.clientId).toBe(
                 "sacOO7@github.com",
@@ -278,7 +278,7 @@ describe("authEndpoint end to end", () => {
             );
             expect(stateChange.current).toBe(expectedState);
             expect(stateChange.reason?.cause?.code).toBe(causeCode);
-            // F-190: only the 403 logs the connection-token hint (the possible causes), once
+            // only the 403 logs the connection-token hint (the possible causes), once
             const refusedHints = warn.mock.calls.filter(([message]) =>
                 String(message).includes(
                     "refused the connection token request (HTTP 403)",

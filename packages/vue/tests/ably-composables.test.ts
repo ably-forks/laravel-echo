@@ -1,5 +1,5 @@
 /**
- * The Vue composables with Ably naming (Phase 12, as Phase 11 steps 4-7): socket ids, notifications, presence
+ * The Vue composables with Ably naming: socket ids, notifications, presence
  * callbacks and model events, next to upstream's own tests in useEcho.test.ts. The core is mocked, with a fresh
  * channel object per subscription.
  */
@@ -109,7 +109,7 @@ describe("Vue composables with Ably naming (fork)", () => {
         vi.clearAllMocks();
     });
 
-    describe("useSocketId (F-064, F-096)", () => {
+    describe("useSocketId", () => {
         it("is undefined before the connection and follows each new Ably socket id", async () => {
             const module = await getModule();
 
@@ -143,7 +143,7 @@ describe("Vue composables with Ably naming (fork)", () => {
         });
     });
 
-    describe("useEchoNotification (F-057)", () => {
+    describe("useEchoNotification", () => {
         it("registers one callback and removes that same callback on unmount", async () => {
             const module = await getModule();
 
@@ -193,7 +193,7 @@ describe("Vue composables with Ably naming (fork)", () => {
         });
     });
 
-    describe("useEchoPresence (F-097)", () => {
+    describe("useEchoPresence", () => {
         it("forwards here, joining, leaving and whisper to the presence channel unchanged", async () => {
             const module = await getModule();
 
@@ -232,7 +232,7 @@ describe("Vue composables with Ably naming (fork)", () => {
         });
     });
 
-    describe("useEchoModel (F-097)", () => {
+    describe("useEchoModel", () => {
         it("listens on the model's private channel with dot-prefixed model events", async () => {
             const module = await getModule();
 

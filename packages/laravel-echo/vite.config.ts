@@ -72,14 +72,21 @@ const config: UserConfig = (() => {
             lib: {
                 entry: resolve(import.meta.dirname, "src/echo.ts"),
                 formats: ["es", "cjs"],
-                // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require() (F-141)
+                // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
                 fileName: (format, entryName) =>
                     `${entryName}.${format === "es" ? "js" : "common.cjs"}`,
             },
             rollupOptions: {
                 external: (id: string) =>
                     optionalPeers.includes(id) || isAblyDevice(id),
-                output: { globals },
+                output: {
+                    globals,
+                    // Minified, but keep top-level names. The build imports the external @ably/pubsub-device as a
+                    // namespace, and mangling would give that binding the same short name as the class expressions
+                    // ("e"). webpack 5.75.0 to 5.83.1 resolve a class expression's own name to the import and fail
+                    // with "export '_defaultOptions' (imported as 'e') was not found". webpack 5.84.0 fixes it.
+                    minify: { mangle: { toplevel: false } },
+                },
             },
             emptyOutDir: true,
             ...common,
@@ -127,7 +134,7 @@ const config: UserConfig = (() => {
                     },
                 },
                 {
-                    // tests/ably against @ably/pubsub-device's browser build, which browser users actually ship (D-09)
+                    // tests/ably against @ably/pubsub-device's browser build, which browser users actually ship
                     extends: true,
                     test: {
                         name: "browser-build",

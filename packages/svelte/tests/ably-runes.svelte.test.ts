@@ -1,5 +1,5 @@
 /**
- * The runes against the Ably core API (fork; Phase 13, mirroring Phase 11 steps 3-7): connection status through
+ * The runes against the Ably core API (fork): connection status through
  * Echo.onConnectionChange, Ably's base64url socket id, notification (un)subscription, presence members and
  * whispers, and model event names. The core is mocked, as in the upstream suite.
  */
@@ -76,7 +76,7 @@ vi.mock("@ably/laravel-echo", () => {
 
 const getModule = async () => import("../src/index");
 
-// an Ably socket id: base64url JSON of the connection key and client id (F-064, F-096)
+// an Ably socket id: base64url JSON of the connection key and client id
 const ablySocketId = (connectionKey: string, clientId: string | null) =>
     btoa(JSON.stringify({ connectionKey, clientId }))
         .replace(/\+/g, "-")

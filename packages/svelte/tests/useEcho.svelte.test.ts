@@ -53,7 +53,7 @@ vi.mock("@ably/laravel-echo", () => {
             leaveAllChannels: vi.fn(),
             connectionStatus: vi.fn(() => "connected"),
             socketId: vi.fn(() => undefined),
-            // fork (P-03): the runes subscribe through Echo.onConnectionChange, not the connector's
+            // fork: the runes subscribe through Echo.onConnectionChange, not the connector's
             onConnectionChange: vi.fn((callback: (status: string) => void) => {
                 onConnectionChange = callback;
 

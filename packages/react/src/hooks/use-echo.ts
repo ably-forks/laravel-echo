@@ -53,7 +53,7 @@ const leaveChannel = (
         return;
     }
 
-    // fork (UB-15, provisional): the entry belongs to another hook's subscription when this hook already left and a
+    // fork: the entry belongs to another hook's subscription when this hook already left and a
     // sibling subscribed the channel again; releasing it would leave the channel under the sibling
     if (connection && channels[channel.id].connection !== connection) {
         return;
@@ -68,7 +68,7 @@ const leaveChannel = (
     if (leaveAll) {
         echo().leave(channel.name);
     } else {
-        // fork (provisional: P-04): the core builds the connector's full name (Ably: "private:x"; others: "private-x")
+        // fork: the core builds the connector's full name (Ably: "private:x"; others: "private-x")
         echo().leaveChannel(channel.name, channel.visibility);
     }
 
@@ -166,7 +166,7 @@ export function useEcho<
     const channel: Channel = useMemo(
         () => ({
             name: channelName,
-            // fork (provisional: P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+            // fork: upstream's id for non-Ably drivers, per visibility for Ably
             id: channelRegistryId(channelName, visibility),
             visibility,
         }),
@@ -407,7 +407,7 @@ export function useChannel<
     const channel: Channel = useMemo(
         () => ({
             name: channelName,
-            // fork (provisional: P-04; UB-19): upstream's id for non-Ably drivers, per visibility for Ably
+            // fork: upstream's id for non-Ably drivers, per visibility for Ably
             id: channelRegistryId(channelName, visibility),
             visibility,
         }),
@@ -495,7 +495,7 @@ export const useEchoModel = <
 const subscribeToNothing = () => () => {};
 
 /**
- * fork (E19; the React counterpart of P-09, option B): whether this render is a server render, or the hydration of
+ * fork: the React counterpart of the Vue and Svelte server-render guards: whether this render is a server render, or the hydration of
  * server-rendered markup. React 18+ reports both through useSyncExternalStore's server snapshot, so the first client
  * render of hydrated markup matches the server's and React then re-renders with `false`. React 16.8/17 have no
  * useSyncExternalStore: there only a missing `window` marks the server. A plain client render is `false` either way,
@@ -534,7 +534,7 @@ const useConnectionChange = (
             callbackRef.current(echo().connectionStatus());
         }
 
-        // fork (provisional: P-03): Echo's registry survives Echo.connect() replacing the connector
+        // fork: Echo's registry survives Echo.connect() replacing the connector
         return echo().onConnectionChange((status) =>
             callbackRef.current(status),
         );
@@ -543,7 +543,7 @@ const useConnectionChange = (
 
 export const useConnectionStatus = (): ConnectionStatus => {
     const serverRender = useServerRender();
-    // fork (E19): no Echo instance (so no Ably connection) during SSR; the mount effect then reports the real status
+    // fork: no Echo instance (so no Ably connection) during SSR; the mount effect then reports the real status
     const [status, setStatus] = useState<ConnectionStatus>(() =>
         serverRender ? "disconnected" : echo().connectionStatus(),
     );
@@ -557,7 +557,7 @@ export const useConnectionStatus = (): ConnectionStatus => {
 
 export const useSocketId = (): string | undefined => {
     const serverRender = useServerRender();
-    // fork (E19): there is no connection during SSR. After hydrating server markup, read the socket ID on mount; a
+    // fork: there is no connection during SSR. After hydrating server markup, read the socket ID on mount; a
     // plain client render keeps upstream's behaviour (no read on mount)
     const [readOnMount] = useState(serverRender);
     const [socketId, setSocketId] = useState<string | undefined>(() =>

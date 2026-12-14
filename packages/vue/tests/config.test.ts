@@ -67,7 +67,7 @@ describe("echo helper", async () => {
         expect(instance.options.authEndpoint).toBe("/custom/auth");
     });
 
-    // fork (D-08, P-02, F-098): the real core with the native Ably connector; autoConnect: false and a token
+    // fork: the real core with the native Ably connector; autoConnect: false and a token
     // callback keep these cases offline
     it("creates the native Ably connector when no broadcaster is given", async () => {
         const { configureEcho, echo } = await import("../src/config");

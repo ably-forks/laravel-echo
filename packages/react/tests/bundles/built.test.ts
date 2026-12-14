@@ -1,8 +1,8 @@
 /// <reference types="node" />
 /**
  * Smoke tests of the built package (fork): run after `pnpm run build` (CI builds first). Checks the export surface
- * of the ESM, CJS (.cjs, F-333) and IIFE builds (the IIFE exports the same hooks, P-06, and uses the core IIFE's
- * global Echo), that no build bundles the core or the Ably SDK (D-03), and that the env reads are guarded (F-080).
+ * of the ESM, CJS (.cjs) and IIFE builds (the IIFE exports the same hooks, and uses the core IIFE's
+ * global Echo), that no build bundles the core or the Ably SDK, and that the env reads are guarded.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -84,7 +84,7 @@ const browserContext = () => {
     return vm.createContext(sandbox);
 };
 
-// the core's IIFE (window.Echo = the class, E-02), then this package's IIFE, as a page loads them
+// the core's IIFE (window.Echo = the class), then this package's IIFE, as a page loads them
 const loadIifes = (prepare: (ctx: vm.Context) => void = () => undefined) => {
     const ctx = browserContext();
 
@@ -110,7 +110,7 @@ describe("built package", () => {
         expect(Object.keys(esm).sort()).toEqual(runtimeExports);
     });
 
-    it("require() loads the .cjs build through the package's exports (F-333)", () => {
+    it("require() loads the .cjs build through the package's exports", () => {
         const resolved = requireFromPackage.resolve(pkg.name);
 
         expect(resolved).toBe(dist("index.common.cjs"));
@@ -120,7 +120,7 @@ describe("built package", () => {
         expect(Object.keys(cjs).sort()).toEqual(runtimeExports);
     });
 
-    it("keeps upstream's main and react-native entries on index.common.js, a copy of the .cjs build", () => {
+    it("points main and react-native at the .cjs build", () => {
         const root = pkg.exports["."] as Record<string, string>;
         const entries = {
             main: pkg.main,
@@ -131,8 +131,8 @@ describe("built package", () => {
         };
 
         expect(entries).toEqual({
-            main: "dist/index.common.js",
-            "react-native": "./dist/index.common.js",
+            main: "dist/index.common.cjs",
+            "react-native": "./dist/index.common.cjs",
             require: "./dist/index.common.cjs",
             import: "./dist/index.js",
             types: "./dist/index.d.ts",
@@ -141,13 +141,9 @@ describe("built package", () => {
         for (const entry of Object.values(entries)) {
             expect(existsSync(join(packageDir, entry))).toBe(true);
         }
-
-        expect(readFileSync(dist("index.common.js"))).toEqual(
-            readFileSync(dist("index.common.cjs")),
-        );
     });
 
-    it("the CJS build evaluates the env defaults without import.meta (F-080)", () => {
+    it("the CJS build evaluates the env defaults without import.meta", () => {
         const cjs = requireFromPackage(dist("index.common.cjs")) as {
             configureEcho: (options: Record<string, unknown>) => void;
             echoIsConfigured: () => boolean;
@@ -161,7 +157,7 @@ describe("built package", () => {
         expect(cjs.echoIsConfigured()).toBe(true);
     });
 
-    it("guards every VITE_* read in the ESM build, Mercure's included (F-080)", () => {
+    it("guards every VITE_* read in the ESM build, Mercure's included", () => {
         const esm = read("index.js");
         const reads = [...esm.matchAll(/import\.meta\.env\.(VITE_\w+)/g)].map(
             (m) => m[1],
@@ -177,7 +173,7 @@ describe("built package", () => {
         expect(guarded).toEqual(reads);
     });
 
-    it("keeps @ably/laravel-echo and @ably/pubsub-device external in every build (D-03)", () => {
+    it("keeps @ably/laravel-echo and @ably/pubsub-device external in every build", () => {
         expect(read("index.js")).toMatch(/from\s*["']@ably\/laravel-echo["']/);
         expect(read("index.common.cjs")).toMatch(
             /require\(["']@ably\/laravel-echo["']\)/,
@@ -190,7 +186,6 @@ describe("built package", () => {
         expect(builds.sort()).toEqual([
             `echo-${FRAMEWORK}.iife.js`,
             "index.common.cjs",
-            "index.common.js",
             "index.js",
         ]);
 
@@ -205,7 +200,7 @@ describe("built package", () => {
         }
     });
 
-    it("the IIFE exports the same hooks as the ESM build (P-06)", () => {
+    it("the IIFE exports the same hooks as the ESM build", () => {
         const ctx = loadIifes();
 
         expect(
@@ -230,7 +225,7 @@ describe("built package", () => {
     });
 
     it("the IIFE resolves the default import to Echo itself, not Echo.default", () => {
-        // without the UC-06 namespace statics, only the class itself can satisfy the import
+        // without upstream's namespace statics, only the class itself can satisfy the import
         const ctx = loadIifes((context) =>
             vm.runInContext("delete window.Echo.default", context),
         );
@@ -247,7 +242,7 @@ describe("built package", () => {
         ).toBe(true);
     });
 
-    it("the IIFE defaults to the native Ably connector without a Pusher global (P-02, P-07)", () => {
+    it("the IIFE defaults to the native Ably connector without a Pusher global", () => {
         const ctx = loadIifes();
 
         vm.runInContext(

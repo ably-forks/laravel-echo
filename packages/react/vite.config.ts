@@ -1,6 +1,5 @@
-import { copyFileSync } from "fs";
-import { join, resolve } from "path";
-import { defineConfig, PluginOption, UserConfig } from "vite-plus";
+import { resolve } from "path";
+import { defineConfig, UserConfig } from "vite-plus";
 
 /*
  * Laravel exposes its broadcasting defaults as VITE_* variables, and the consuming app's Vite
@@ -23,30 +22,13 @@ const guardedEnvVariables = (names: string[]): Record<string, string> =>
     );
 
 /*
- * fork (D-03): @ably/laravel-echo is a peer dependency and @ably/pubsub-device comes with it, so no build
+ * fork: @ably/laravel-echo is a peer dependency and @ably/pubsub-device comes with it, so no build
  * (ESM, CJS or IIFE) bundles either of them. The IIFE reads the core IIFE's global `Echo`.
  */
 const isAblyExternal = (id: string): boolean =>
     ["@ably/laravel-echo", "@ably/pubsub-device"].some(
         (pkg) => id === pkg || id.startsWith(`${pkg}/`),
     );
-
-/*
- * fork (F-333): Node needs the CommonJS build as .cjs (exports.require), but the react-native condition and
- * `main` keep upstream's dist/index.common.js for Metro and other tools that ignore "exports" and "type". The
- * file is a byte-identical copy of the .cjs one, written after the CJS output, not a second build.
- */
-const reactNativeCjsCopy = (): PluginOption => ({
-    name: "react-native-cjs-copy",
-    writeBundle(options, bundle) {
-        if (options.dir && "index.common.cjs" in bundle) {
-            copyFileSync(
-                join(options.dir, "index.common.cjs"),
-                join(options.dir, "index.common.js"),
-            );
-        }
-    },
-});
 
 const config: UserConfig = (() => {
     const common: Partial<UserConfig["build"]> = {
@@ -83,7 +65,6 @@ const config: UserConfig = (() => {
     }
 
     return {
-        plugins: [reactNativeCjsCopy()],
         define: guardedEnvVariables([
             "VITE_MERCURE_HUB_URL",
             "VITE_PUSHER_APP_CLUSTER",
@@ -101,7 +82,7 @@ const config: UserConfig = (() => {
                 entry: resolve(import.meta.dirname, "src/index.ts"),
                 formats: ["es", "cjs"],
                 fileName: (format, entryName) => {
-                    // fork (F-333): .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
+                    // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
                     return `${entryName}.${format === "es" ? "js" : "common.cjs"}`;
                 },
             },
