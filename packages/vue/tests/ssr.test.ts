@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * fork (P-09, option B; F-206): server-side rendering with vue/server-renderer, in Node without a DOM. The
+ * fork: server-side rendering with vue/server-renderer, in Node without a DOM. The
  * composables must not create an Echo instance (so no Ably connection) nor subscribe, whether or not Echo is
  * configured. Without a `window` global, any code path that used it would throw a ReferenceError here.
  * tests/ssr-hydration.test.ts covers the client side. A client without `window` and outside a server render (a
@@ -102,7 +102,7 @@ const renderOnServer = async (
     return renderToString(createSSRApp(App));
 };
 
-describe("server-side rendering (P-09, option B)", () => {
+describe("server-side rendering", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;

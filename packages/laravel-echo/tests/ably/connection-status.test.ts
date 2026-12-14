@@ -8,10 +8,9 @@ import {
     expectTypeOf,
 } from "vite-plus/test";
 /**
- * Phase 06 (P-01, provisional): AblyConnector.connectionStatus() / onConnectionChange(). No network: Echo creates
+ * AblyConnector.connectionStatus() / onConnectionChange(). No network: Echo creates
  * its client through a wrapped createClient that returns a fake client (tests/parity/fake-ably.ts), so AblyAuth's
- * 40102 handler and the re-attach latch are installed exactly as for a real client. Numbers refer to the tests in
- * PHASE-06 "Tests".
+ * 40102 handler and the re-attach latch are installed exactly as for a real client.
  */
 import * as AblyDevice from "@ably/pubsub-device";
 
@@ -108,7 +107,7 @@ afterEach(() => {
     vi.mocked(AblyDevice.createClient).mockClear();
 });
 
-describe("1: the P-01 (A) mapping", () => {
+describe("1: the connection status mapping", () => {
     test.each([
         // [ably state, has connected before, status]
         ["connecting", false, "connecting"],
@@ -146,7 +145,7 @@ describe("1: the P-01 (A) mapping", () => {
         [{ autoConnect: true }, "connecting"],
         [{}, "connecting"],
     ])(
-        "initialized options.client with client.options %o -> %s (F-176)",
+        "initialized options.client with client.options %o -> %s",
         (clientOptions, status) => {
             const client = makeEchoClient();
             client.options = clientOptions;
@@ -155,7 +154,7 @@ describe("1: the P-01 (A) mapping", () => {
         },
     );
 
-    test("F-176: a real @ably/pubsub-device client keeps autoConnect in client.options", () => {
+    test("a real @ably/pubsub-device client keeps autoConnect in client.options", () => {
         const client = vi
             .mocked(AblyDevice.createClient)
             .getMockImplementation()!({ key: "a.b:c", autoConnect: false });
@@ -249,7 +248,7 @@ describe("2-5: the 40102 of Echo's own clientId reconnect", () => {
         expect(seen).toEqual(["reconnecting", "connected"]);
     });
 
-    test("5: a first-connect 40102 is reported as connecting, retried once (P-18), then failed", () => {
+    test("5: a first-connect 40102 is reported as connecting, retried once, then failed", () => {
         const { connector, client, connection } = echoWithClient();
         const { seen } = record(connector);
         const sampled: ConnectionStatus[] = [];
@@ -275,7 +274,7 @@ describe("2-5: the 40102 of Echo's own clientId reconnect", () => {
         expect(seen).toEqual(["failed"]);
     });
 
-    test("closing clears the flag (F-173)", () => {
+    test("closing clears the flag", () => {
         const { connector, client, connection } = echoWithClient();
         connectFully(connection);
         client.connect.mockImplementation(() => undefined);
@@ -537,7 +536,7 @@ describe("9-10: releaseClient() and connect() called again", () => {
     });
 });
 
-describe("11: Echo.onConnectionChange() (P-03 registry)", () => {
+describe("11: Echo.onConnectionChange() (registry)", () => {
     test("subscribe and unsubscribe", () => {
         const { echo, connection } = echoWithClient();
         const seen: ConnectionStatus[] = [];
@@ -653,7 +652,7 @@ describe("11: Echo.onConnectionChange() (P-03 registry)", () => {
     });
 });
 
-describe("socketId() (F-064, F-204)", () => {
+describe("socketId()", () => {
     test("is undefined until the connection has a key", () => {
         const { echo, connection } = echoWithClient();
         expect(echo.socketId()).toBeUndefined();

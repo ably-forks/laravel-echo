@@ -1,5 +1,5 @@
 /**
- * fork (E19; the React counterpart of P-09, option B): the client side of server-side rendering, in the browser
+ * fork: the React counterpart of the Vue and Svelte server-render guards: the client side of server-side rendering, in the browser
  * (jsdom). The hooks detect the server render by React itself (useSyncExternalStore's server snapshot), not by a
  * missing `window`: renderToString creates no Echo instance here although `window` exists. Hydration then matches
  * the server markup (no hydration error), subscribes exactly once and reports the real status and socket ID after
@@ -63,7 +63,7 @@ const makeApp = (module: Awaited<ReturnType<typeof getModule>>) => () => {
     return createElement("div", null, `${status}|${socketId ?? "none"}`);
 };
 
-describe("hydrating server-rendered markup (E19)", () => {
+describe("hydrating server-rendered markup", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;

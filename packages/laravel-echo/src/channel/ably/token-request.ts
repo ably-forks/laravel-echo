@@ -11,8 +11,8 @@ export type RequestTokenFn = (
 export const TOKEN_REQUEST_TIMEOUT_MS = 30000;
 
 /**
- * [provisional: P-08 (a)] A token response that looks like the Pusher protocol (`{auth: "key:signature"}`, no token):
- * the shape of Laravel's built-in `ably` broadcaster (F-190, F-191).
+ * A token response that looks like the Pusher protocol (`{auth: "key:signature"}`, no token):
+ * the shape of Laravel's built-in `ably` broadcaster.
  */
 export const PUSHER_PROTOCOL_RESPONSE_HINT =
     '@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response (`{auth: "key:signature"}`) instead of an Ably token. ' +
@@ -20,7 +20,7 @@ export const PUSHER_PROTOCOL_RESPONSE_HINT =
     'install `ably/laravel-broadcaster` v2 on the server. See "Troubleshooting" in the README.';
 
 /**
- * A 403 on the connection token request (F-190). With no channel name, only these answer 403: Laravel's built-in `ably`
+ * A 403 on the connection token request. With no channel name, only these answer 403: Laravel's built-in `ably`
  * broadcaster (any version, `Ably2Broadcaster` included) refuses every request without one, so it comes first;
  * laravel-broadcaster v2 refuses a presented token it cannot re-sign; or a middleware on the route denies the request.
  * A stale CSRF token is a 419, and a missing session or auth guard does not give a 403 here.
@@ -110,10 +110,10 @@ export class SequentialAuthTokenRequestExecuter {
                     // a requestTokenFn may resolve with anything: checked below, whatever its declared type
                     const { token, info } = (response ??
                         {}) as Partial<AblyTokenResponse>;
-                    // R12/T7: validate before caching, so a bad result never overwrites the cached token
+                    // validate before caching, so a bad result never overwrites the cached token
                     if (typeof token !== "string" || token.trim() === "") {
                         if (isPusherProtocolResponse(response)) {
-                            warnOnce(PUSHER_PROTOCOL_RESPONSE_HINT); // P-08 (a); the request still fails below
+                            warnOnce(PUSHER_PROTOCOL_RESPONSE_HINT); // the request still fails below
                         }
                         throw httpError(
                             `${this.source} returned a response without a token`,

@@ -122,7 +122,7 @@ jobs:
         run: pnpm --filter @ably/laravel-echo run test:sandbox
 
   browser-build:
-    # tests/ably against @ably/pubsub-device's browser build (dist/index.js), which browser users actually ship (D-09). It uses the live sandbox.
+    # tests/ably against @ably/pubsub-device's browser build (dist/index.js), which browser users actually ship. It uses the live sandbox.
     runs-on: ubuntu-latest
 
     steps:

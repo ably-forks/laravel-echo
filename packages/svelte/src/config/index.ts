@@ -14,7 +14,7 @@ let echoInstance: Echo<keyof Broadcaster> | null = null;
 let echoConfig: EchoConfig | null = null;
 
 /**
- * fork (P-07): unlike upstream, the adapters neither import nor inject pusher-js, so the Pusher and Reverb
+ * fork: unlike upstream, the adapters neither import nor inject pusher-js, so the Pusher and Reverb
  * broadcasters use the app's own copy. Without one, fail with a hint that names both ways to provide it, instead
  * of the core's generic "Pusher client not found" (the checks mirror PusherConnector.connect()).
  */
@@ -107,11 +107,11 @@ export const configureEcho = <T extends keyof Broadcaster>(
         null: {
             broadcaster: "null",
         },
-        // fork (D-08): `ably` is the native Ably connector; authEndpoint defaults to /broadcasting/auth in the core
+        // fork: `ably` is the native Ably connector; authEndpoint defaults to /broadcasting/auth in the core
         ably: { broadcaster: "ably" },
     };
 
-    // fork (provisional: P-02): without a broadcaster, the native Ably connector is used, as in the core.
+    // fork: without a broadcaster, the native Ably connector is used, as in the core.
     // Custom connector classes have no defaults to merge in...
     const broadcaster = config.broadcaster ?? "ably";
 
@@ -133,7 +133,7 @@ export const echo = <
 >(): Echo<T> => getEchoInstance<T>();
 
 /**
- * fork (P-04, UB-19): the hooks' channel-registry key. The non-Ably drivers get upstream's id ("private-x",
+ * fork: the hooks' channel-registry key. The non-Ably drivers get upstream's id ("private-x",
  * "presence-x" or the bare name), so hooks share registry entries exactly as upstream, also a public channel
  * named "private-x" with the private channel "x". The native Ably connector names channels per visibility
  * ("public:private-x", "private:x"), so its keys are distinct per visibility too.

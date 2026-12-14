@@ -50,7 +50,7 @@ vi.mock("@ably/laravel-echo", () => {
     Echo.prototype.connectionStatus = vi.fn(() => "connected");
     Echo.prototype.socketId = vi.fn(() => undefined);
     Echo.prototype.connector = { onConnectionChange: vi.fn(() => () => {}) };
-    // fork (P-03): the hooks subscribe through Echo.onConnectionChange, which forwards the connector's changes
+    // fork: the hooks subscribe through Echo.onConnectionChange, which forwards the connector's changes
     Echo.prototype.onConnectionChange = vi.fn(function (
         this: any,
         callback: (status: string) => void,

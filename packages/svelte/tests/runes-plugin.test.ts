@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The build's runes plugin (fork, F-078): a module with runes that fail to compile fails the build, instead of
+ * The build's runes plugin (fork): a module with runes that fail to compile fails the build, instead of
  * shipping its uncompiled rune calls. Modules without runes are left to the normal pipeline.
  */
 /// <reference types="node" />
@@ -23,7 +23,7 @@ const transform = (code: string, id: string) =>
 // built from parts so that this test file itself has no rune for the plugin to compile
 const rune = (name: string) => `$${name}`;
 
-describe("svelte runes plugin (F-078)", () => {
+describe("svelte runes plugin", () => {
     it("compiles the runes of a TypeScript module", async () => {
         const result = await transform(
             `export const counter = () => { let count = ${rune("state")}<number>(0); return () => count; };`,

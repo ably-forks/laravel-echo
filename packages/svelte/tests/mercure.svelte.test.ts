@@ -1,7 +1,7 @@
 /**
- * The hooks' leave by name and visibility (fork, P-04) with a non-Ably connector: the real core and the Mercure
+ * The hooks' leave by name and visibility (fork) with a non-Ably connector: the real core and the Mercure
  * connector, whose channel names are Pusher-style ("private-orders"). Echo.connectorChannelName() cannot express
- * Mercure's "private-encrypted-" names (VC-07), which no hook uses. Network access is stubbed.
+ * Mercure's "private-encrypted-" names, which no hook uses. Network access is stubbed.
  */
 import { tick } from "svelte";
 import {

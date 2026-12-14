@@ -1,5 +1,5 @@
 /**
- * The adapters neither import nor inject pusher-js (fork, P-07): Pusher and Reverb use the app's own copy, passed
+ * The adapters neither import nor inject pusher-js (fork): Pusher and Reverb use the app's own copy, passed
  * as `Pusher` or set as `window.Pusher`, while the native Ably default needs neither. These tests use the real
  * core with a fake Pusher class, so nothing connects.
  */
