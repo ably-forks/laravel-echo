@@ -39,7 +39,7 @@ export class AblyPresenceChannel
             // on a resumed attach the server kept our membership and ably re-enters it (RTP17); don't enter twice.
             // If the last enter() failed there is no membership to restore, so enter again.
             if (!stateChange?.resumed || this.lastEnterSucceeded === false) {
-                // E4: a failure of this enter() that the channel state change already reported (or that E3 swallowed
+                // a failure of this enter() that the channel state change already reported (or that the identity-switch window swallowed
                 // during an identity switch) is not reported again; the count scopes that to this attempt
                 const stateChangeReasonsBefore = this.stateChangeReasonCount;
                 this.enter(

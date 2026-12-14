@@ -127,7 +127,7 @@ const config: UserConfig = (() => {
                 ...common,
                 rollupOptions: {
                     ...common.rollupOptions,
-                    // fork (V1-B): compiled runes import svelte/internal/*, which the page's global `Svelte`
+                    // fork: compiled runes import svelte/internal/*, which the page's global `Svelte`
                     // does not expose, so the IIFE bundles those internals and keeps only `svelte` external
                     external: (id) => id === "svelte" || isAblyExternal(id),
                 },

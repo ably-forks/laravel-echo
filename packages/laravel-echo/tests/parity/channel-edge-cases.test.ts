@@ -69,7 +69,7 @@ const publicChannel = () => {
 };
 
 describe("stopListening / stopListeningToAll must only remove what was registered (Pusher parity)", () => {
-    test("T13a stopListening(event, cbNeverRegistered) leaves other listeners of that event alone", () => {
+    test("stopListening(event, cbNeverRegistered) leaves other listeners of that event alone", () => {
         const { echoChannel, deliver } = publicChannel();
         const a1 = vi.fn();
         const a2 = vi.fn();
@@ -80,7 +80,7 @@ describe("stopListening / stopListeningToAll must only remove what was registere
         expect(a2).toHaveBeenCalledTimes(1);
     });
 
-    test("T13b calling stopListening(event, cb) twice does not remove other listeners", () => {
+    test("calling stopListening(event, cb) twice does not remove other listeners", () => {
         const { echoChannel, deliver } = publicChannel();
         const a1 = vi.fn();
         const a2 = vi.fn();
@@ -92,7 +92,7 @@ describe("stopListening / stopListeningToAll must only remove what was registere
         expect(a2).toHaveBeenCalledTimes(1);
     });
 
-    test("T13c stopListeningToAll(cbNeverRegistered) does not wipe every listen() listener", () => {
+    test("stopListeningToAll(cbNeverRegistered) does not wipe every listen() listener", () => {
         const { echoChannel, deliver } = publicChannel();
         const b = vi.fn();
         echoChannel.listen("B", b);
@@ -101,7 +101,7 @@ describe("stopListening / stopListeningToAll must only remove what was registere
         expect(b).toHaveBeenCalledTimes(1);
     });
 
-    test("T13d one callback on two events: stopListening(X, cb) stops X only", () => {
+    test("one callback on two events: stopListening(X, cb) stops X only", () => {
         const { echoChannel, deliver } = publicChannel();
         const shared = vi.fn();
         echoChannel.listen("X", shared).listen("Y", shared);
@@ -112,7 +112,7 @@ describe("stopListening / stopListeningToAll must only remove what was registere
         expect(shared.mock.calls[0][0]).toBe(1);
     });
 
-    test("T13e the same callback registered twice on one event is removed by stopListening(event, cb)", () => {
+    test("the same callback registered twice on one event is removed by stopListening(event, cb)", () => {
         const { echoChannel, deliver } = publicChannel();
         const dupe = vi.fn();
         echoChannel.listen("D", dupe).listen("D", dupe);
@@ -121,7 +121,7 @@ describe("stopListening / stopListeningToAll must only remove what was registere
         expect(dupe).not.toHaveBeenCalled();
     });
 
-    test("T13f stopListeningToAll() removes listenToAll() listeners only, not listen() ones (PusherChannel uses unbind_global)", () => {
+    test("stopListeningToAll() removes listenToAll() listeners only, not listen() ones (PusherChannel uses unbind_global)", () => {
         const { echoChannel, deliver } = publicChannel();
         const a = vi.fn();
         const all = vi.fn();
@@ -228,7 +228,7 @@ describe("documented parity with 1.0.6 and Pusher", () => {
         await settle();
         releaseEnter();
         await settle();
-        expect([...order].sort()).toEqual(["enter:null", "leave:null"]); // real ably acks in send order (xver3 N5)
+        expect([...order].sort()).toEqual(["enter:null", "leave:null"]); // real ably acks in send order
         expect(fake.presence.enter).toHaveBeenCalledTimes(1);
         expect(fake.presence.leave).toHaveBeenCalledTimes(1);
     });
@@ -391,7 +391,7 @@ describe("patched _attach", () => {
         expect(ch.state).not.toBe("attached");
     });
 
-    test("T17b leave and re-join while the first authorization is still running: the channel ends up attached", async () => {
+    test("leave and re-join while the first authorization is still running: the channel ends up attached", async () => {
         const { auth, client, connector } = makeClient(async () => {
             await wait(50);
             return { token: makeJwt({ "private:*": ["*"] }) };

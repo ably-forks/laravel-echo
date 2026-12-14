@@ -154,7 +154,7 @@ export const fullUrl = (url: string) => {
 };
 
 /**
- * E3: an Echo-initiated identity switch (a token for another clientId, including null -> user) makes the server
+ * An Echo-initiated identity switch (a token for another clientId, including null -> user) makes the server
  * reject the in-band AUTH with 40102 while the reconnect is already under way, and the channels then recover by
  * themselves. Within a per-client switch window, the first 40102 per channel is not reported to error() listeners.
  * The window closes on the next `connected`, a `failed` other than 40102, releaseClient() or after 30 s.

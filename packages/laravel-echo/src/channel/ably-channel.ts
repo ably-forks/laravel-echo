@@ -116,7 +116,7 @@ export class AblyChannel extends Channel {
                 this._alertErrorListeners(stateChange);
             }
         });
-        // E4: a rejection that the state change above already reported is not reported again
+        // a rejection that the state change above already reported is not reported again
         this.channel.attach().catch(this._subscribeErrorHandler());
     }
 

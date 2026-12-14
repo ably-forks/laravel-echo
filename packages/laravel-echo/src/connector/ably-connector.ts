@@ -20,7 +20,7 @@ import {
 } from "../channel/ably/utils";
 
 /**
- * E5: console hints for the error codes Ably uses on MAU-billed accounts, logged once per code.
+ * Console hints for the error codes Ably uses on MAU-billed accounts, logged once per code.
  */
 const MAU_HINTS: Record<number, string> = {
     40161:
@@ -364,7 +364,7 @@ export class AblyConnector extends Connector<
             connectionFailed = true;
             this.channelsReattachedByAuth = false; // that re-attach did not survive this failure
 
-            // E5: a hint only for the MAU codes (40161, 40168, 40167), once per code
+            // a hint only for the MAU codes (40161, 40168, 40167), once per code
             const reason = stateChange?.reason;
             const code = reason?.code;
             const hint = code !== undefined ? MAU_HINTS[code] : undefined;

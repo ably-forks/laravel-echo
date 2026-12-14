@@ -167,14 +167,14 @@ describe("authEndpoint end to end", () => {
             const privateChannel = echo.private(
                 "r7login",
             ) as AblyPrivateChannel;
-            const errorSpy = vi.fn(); // E3: the transient 40102 of the switch is suppressed
+            const errorSpy = vi.fn(); // the transient 40102 of the switch is suppressed
             privateChannel.error(errorSpy);
             const channelsReattached = Promise.all([
                 new Promise((resolve) => publicChannel.subscribed(resolve)),
                 new Promise((resolve) => privateChannel.subscribed(resolve)),
             ]);
             await channelsReattached;
-            expect(errorSpy).toHaveBeenCalledTimes(0); // E3
+            expect(errorSpy).toHaveBeenCalledTimes(0);
             expect(privateChannel.channel.state).toBe("attached");
             expect(echo.connector.ablyAuth!.existingToken()!.clientId).toBe(
                 "sacOO7@github.com",

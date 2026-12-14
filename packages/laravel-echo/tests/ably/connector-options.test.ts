@@ -219,7 +219,7 @@ describe("environment / realtimeHost / restHost are mapped to endpoint", () => {
     });
 });
 
-describe("E5: MAU hints only for 40161, 40168 and 40167, once per code", () => {
+describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
     const makeClient = () => {
         const connection = new FakeEmitter();
         const fake: any = {
