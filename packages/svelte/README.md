@@ -257,7 +257,7 @@ This build is for pages without a bundler only; with a bundler, import the packa
 </script>
 ```
 
-The file is also exported as `@ably/laravel-echo-svelte/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`. It does include the Svelte runtime internals that the compiled runes import (about 20 kB minified), because the global `Svelte` does not expose them.
+The file is also exported as `@ably/laravel-echo-svelte/iife`. It does not include `@ably/laravel-echo`, which it reads from the global `Echo`. It does include the Svelte runtime internals that the compiled runes import (about 20 kB minified), because the global `Svelte` does not expose them. That bundled runtime is separate from the one that compiles your components, so the runes (`useEcho`, `useConnectionStatus` and the others) are expected to throw `effect_orphan` when called from a component that your page compiles. Use the ESM build in such apps; `configureEcho()`, `echo()` and `echoIsConfigured()` work from the IIFE.
 
 ## Server-side rendering (SvelteKit and others)
 
