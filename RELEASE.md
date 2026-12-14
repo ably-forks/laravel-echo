@@ -15,7 +15,7 @@ Releases of the 2.x line are made from the `2.x` branch and are published manual
 
 - **Publish by hand, from the tarballs.** There is no release workflow and no npm token in CI. A maintainer runs `npm publish <tarball>` for each of the four tarballs that `release:pack` created, and never publishes a folder.
 - **Never rely on `prepublish*` or `postpublish` scripts.** Setups with `ignore-scripts=true` skip them. `release:pack` builds explicitly.
-- **Release together with laravel-broadcaster.** Echo 2.x works only with laravel-broadcaster 2.x. Release on the same day as the matching laravel-broadcaster release: Echo may go first, **never laravel-broadcaster first**.
+- **Release together with laravel-broadcaster.** With the `ably` broadcaster, Echo 2.x works only with laravel-broadcaster 2.x. Release on the same day as the matching laravel-broadcaster release: Echo may go first, **never laravel-broadcaster first**.
 - **Only maintainers release.** No agent or automation bumps, tags, pushes or publishes a real release, and every push, tag, GitHub release and npm action needs the maintainers' explicit go-ahead.
 
 ## Steps

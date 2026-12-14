@@ -10,7 +10,7 @@ For React, Vue and Svelte, use [`@ably/laravel-echo-react`](https://github.com/a
 
 ## Requirements
 
-- **Server:** [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.0.0 or later. Echo 2.x works only with laravel-broadcaster 2.x, and the reverse, so upgrade both together. laravel-broadcaster 2.x supports PHP 8.1 or later and Laravel 8 to 13, the same range as 1.x.
+- **Server:** [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.0.0 or later. With the `ably` broadcaster, Echo 2.x works only with laravel-broadcaster 2.x, and the reverse, so upgrade both together. laravel-broadcaster 2.x supports PHP 8.1 or later and Laravel 8 to 13, the same range as 1.x.
     - Apps that stay on laravel-broadcaster 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)).
     - On PHP 7.2 to 8.0 or Laravel 6 or 7, use laravel-broadcaster 1.0.x with `@ably/laravel-echo` 1.0.x.
     - Laravel's built-in `ably` broadcaster is not supported: see [below](#not-supported-laravels-built-in-ably-broadcaster).

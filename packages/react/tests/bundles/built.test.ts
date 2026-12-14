@@ -120,7 +120,7 @@ describe("built package", () => {
         expect(Object.keys(cjs).sort()).toEqual(runtimeExports);
     });
 
-    it("keeps upstream's main and react-native entries on index.common.js, a copy of the .cjs build", () => {
+    it("points main and react-native at the .cjs build", () => {
         const root = pkg.exports["."] as Record<string, string>;
         const entries = {
             main: pkg.main,
@@ -131,8 +131,8 @@ describe("built package", () => {
         };
 
         expect(entries).toEqual({
-            main: "dist/index.common.js",
-            "react-native": "./dist/index.common.js",
+            main: "dist/index.common.cjs",
+            "react-native": "./dist/index.common.cjs",
             require: "./dist/index.common.cjs",
             import: "./dist/index.js",
             types: "./dist/index.d.ts",
@@ -141,10 +141,6 @@ describe("built package", () => {
         for (const entry of Object.values(entries)) {
             expect(existsSync(join(packageDir, entry))).toBe(true);
         }
-
-        expect(readFileSync(dist("index.common.js"))).toEqual(
-            readFileSync(dist("index.common.cjs")),
-        );
     });
 
     it("the CJS build evaluates the env defaults without import.meta (F-080)", () => {
@@ -190,7 +186,6 @@ describe("built package", () => {
         expect(builds.sort()).toEqual([
             `echo-${FRAMEWORK}.iife.js`,
             "index.common.cjs",
-            "index.common.js",
             "index.js",
         ]);
 
