@@ -4,13 +4,13 @@
 
 ## 1.x → 2.0.0
 
-`@ably/laravel-echo` 2.0.0 is a major release. It is synced with upstream `laravel/echo` 2.x (v2.6.3 and later), keeps upstream's public API, and adds React, Vue and Svelte packages: `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` and `@ably/laravel-echo-svelte`. It works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID.
+`@ably/laravel-echo` 2.0.0 is a major release. It is synced with upstream `laravel/echo` 2.x (v2.6.3 and later), keeps upstream's public API, and adds React, Vue and Svelte packages: `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` and `@ably/laravel-echo-svelte`. With the `ably` broadcaster, it works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID.
 
 Most apps that use the `ably` broadcaster change only the install line. The Echo API, the `ably` channel names (`public:`, `private:`, `presence:`) and the auth endpoint contract are unchanged.
 
 ### Upgrade order
 
-1. **Upgrade both packages together.** Upgrade laravel-broadcaster to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
+1. **Upgrade both packages together** (`ably` broadcaster). Upgrade laravel-broadcaster to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
     - Apps that stay on laravel-broadcaster 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). laravel-broadcaster 2.x keeps the PHP 8.1 or later and Laravel 8 to 13 range of 1.x.
     - On PHP 7.2 to 8.0 or Laravel 6 or 7, use laravel-broadcaster 1.0.x with `@ably/laravel-echo` 1.0.x.
 2. **Client:** run `npm install @ably/laravel-echo@^2` (or `pnpm add`, `yarn add`), and rebuild your assets.
@@ -21,7 +21,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 
 | # | Change | What to do |
 | --- | --- | --- |
-| 1 | Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and the reverse. | Upgrade both together (see [Upgrade order](#upgrade-order)). |
+| 1 | With the `ably` broadcaster, Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and the reverse. | Upgrade both together (see [Upgrade order](#upgrade-order)). |
 | 2 | A custom `broadcaster` must be a constructor (a class, or a plain `function` used with `new`). An arrow function or another non-constructable function now throws `Broadcaster function … is not supported.` | Pass your connector class, as upstream Echo 2.x requires. |
 | 3 | TypeScript: `Echo` is generic, `Echo<T = "ably">`, with typed options per broadcaster; `Connector` is generic; channel callbacks are `CallableFunction` and channel methods return `this`; `socketId()` returns `string \| undefined`; `whisper(event, data)` takes an object (`Record<any, any>`). New exported types: `Broadcaster`, `BroadcastDriver`, `EchoOptions`, `AblyOptions`, `ConnectionStatus` and `ChannelVisibility`. | Fix the type errors your compiler reports, for example pass an object to `whisper()`. See [TypeScript](#typescript). |
 | 4 | Packaging: the package is `"type": "module"` with an `exports` map, so deep imports such as `@ably/laravel-echo/dist/...` no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The CommonJS build is `dist/echo.common.cjs`, and `require("@ably/laravel-echo")` works. The IIFE build is `dist/echo.iife.js`, also exported as `@ably/laravel-echo/iife`. The React, Vue and Svelte packages follow the same pattern: Vue and Svelte use `dist/index.common.cjs`; React uses `dist/index.common.cjs` for `main`, `require` and the `react-native` condition. The build target is ES2022. | Import from the package root (or `@ably/laravel-echo/iife`). Use a bundler that understands ES2022 syntax, for example Vite, webpack 5 with a current Babel or SWC, or esbuild, and Node.js 22 or later to install and build. |
