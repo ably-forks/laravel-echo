@@ -1,5 +1,5 @@
 /**
- * The behaviour the fork changes in all three adapters: the native `ably` default, leave by
+ * The behaviour this fork changes in all three adapters: the native `ably` default, leave by
  * name and visibility, connection changes through Echo.onConnectionChange, the reset on
  * reconfigure and no pusher-js; plus the Svelte useChannel fix. The core is mocked;
  * tests/pusher.test.ts uses the real one.

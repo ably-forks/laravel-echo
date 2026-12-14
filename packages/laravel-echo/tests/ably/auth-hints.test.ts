@@ -34,7 +34,7 @@ import {
 } from "../../src/channel/ably/token-request";
 
 // the exact texts, duplicated on purpose
-const P08_TEXT =
+const EXPECTED_PUSHER_PROTOCOL_HINT_TEXT =
     '@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response (`{auth: "key:signature"}`) instead of an Ably token. ' +
     "This response comes from Laravel's built-in `ably` broadcaster, which `@ably/laravel-echo` does not support; " +
     'install `ably/laravel-broadcaster` v2 on the server. See "Troubleshooting" in the README.';
@@ -89,7 +89,9 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
     });
 
     test("the hint texts are exact", () => {
-        expect(PUSHER_PROTOCOL_RESPONSE_HINT).toBe(P08_TEXT);
+        expect(PUSHER_PROTOCOL_RESPONSE_HINT).toBe(
+            EXPECTED_PUSHER_PROTOCOL_HINT_TEXT,
+        );
         expect(CONNECTION_TOKEN_REFUSED_HINT).toBe(REFUSED_TEXT);
     });
 
@@ -155,7 +157,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
                 "returned a response without a token",
             );
         }
-        expect(warnings()).toEqual([P08_TEXT]);
+        expect(warnings()).toEqual([EXPECTED_PUSHER_PROTOCOL_HINT_TEXT]);
     });
 
     test("a requestTokenFn resolving with {auth} logs the same hint (one validation for both sources)", async () => {
@@ -166,7 +168,7 @@ describe("auth hints: Pusher-protocol response and connection token 403", () => 
             .request("presence:a")
             .catch((e) => e);
         expect(err).toMatchObject({ code: 50000 });
-        expect(warnings()).toEqual([P08_TEXT]);
+        expect(warnings()).toEqual([EXPECTED_PUSHER_PROTOCOL_HINT_TEXT]);
     });
 
     test.each([
