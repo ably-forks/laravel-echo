@@ -49,7 +49,7 @@ These fix upstream behaviour without changing the API:
 - The Turbo interceptor no longer sends `X-Socket-Id: undefined` before the connection is up.
 - The framework packages' `configureEcho()` no longer throws outside Vite (for example from the CommonJS build) because of an unguarded read of `VITE_MERCURE_HUB_URL`.
 - Svelte's `useChannel` subscribes to its channel once, not twice, so it now leaves the channel when the component is destroyed.
-- During server-side rendering (Inertia's SSR in the Laravel starter kits, Nuxt or SvelteKit), the React, Vue and Svelte packages create no Echo instance, so no Ably connection is opened on the server. The connection hooks report `"disconnected"` and no socket ID until the page runs in the browser.
+- During server-side rendering (Inertia's SSR in the Laravel starter kits, Nuxt or SvelteKit), the hooks of the React, Vue and Svelte packages create no Echo instance, so they open no Ably connection on the server. `configureEcho()` only stores the configuration, but calling `echo()` yourself during server rendering does create an Echo instance and an Ably connection, so avoid it. The connection hooks report `"disconnected"` and no socket ID until the page runs in the browser.
 - A hook that already left a channel (`leaveChannel()`) no longer releases, when it unmounts, the channel that another component subscribed to again.
 - `echo.onConnectionChange()` callbacks move to the new connector on `echo.connect()`, and a callback that throws no longer stops the others.
 - The CommonJS builds use `.cjs` files, so `require()` works under `"type": "module"`.

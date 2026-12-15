@@ -24,11 +24,22 @@ echo/
 
 ## Getting Started
 
-Fork the repository on GitHub. A fork copies only the default branch unless "Copy the default branch only" is unticked, so untick it (or fetch `2.x` from the upstream remote). Then clone your fork, so that `origin` is the remote you can push to, and install the dependencies:
+Fork the repository on GitHub. A fork copies only the default branch unless "Copy the default branch only" is unticked, so untick it. Then clone your fork, so that `origin` is the remote you can push to, and install the dependencies:
 
 ```sh
 git clone -b 2.x https://github.com/<your-username>/laravel-echo.git echo
 cd echo
+pnpm install
+```
+
+If your fork has no `2.x` branch, the clone fails. Clone it without `-b`, add the upstream remote, and check out `2.x` from there:
+
+```sh
+git clone https://github.com/<your-username>/laravel-echo.git echo
+cd echo
+git remote add upstream https://github.com/ably-forks/laravel-echo.git
+git fetch upstream 2.x
+git checkout -b 2.x --track upstream/2.x
 pnpm install
 ```
 
