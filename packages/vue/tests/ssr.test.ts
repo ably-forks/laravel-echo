@@ -58,6 +58,7 @@ const getModule = async () => import("../src/index");
  */
 const renderOnServer = async (
     module: Awaited<ReturnType<typeof getModule>>,
+    readChannel = 0,
 ) => {
     const App = defineComponent({
         setup() {
@@ -80,22 +81,27 @@ const renderOnServer = async (
             notifications.listen();
             channel.leaveChannel();
 
-            const channels = [
-                orders,
-                publicOrders,
-                room,
-                notifications,
-                model,
-                channel,
-                presence,
-                publicChannel,
-            ].map((composable) => composable.channel());
+            // teardown functions are safe during SSR too
+            channel.leave();
+            orders.leaveChannel();
+            orders.leave();
+
+            // channel() is the only call that throws; a component reads it in onMounted or a handler
+            if (readChannel) {
+                [
+                    orders,
+                    publicOrders,
+                    room,
+                    notifications,
+                    model,
+                    channel,
+                    presence,
+                    publicChannel,
+                ][readChannel - 1].channel();
+            }
 
             return () =>
-                h(
-                    "div",
-                    `${status.value}|${socketId.value ?? "none"}|${channels.every((c) => c === null)}`,
-                );
+                h("div", `${status.value}|${socketId.value ?? "none"}`);
         },
     });
 
@@ -123,7 +129,7 @@ describe("server-side rendering", () => {
 
         const html = await renderOnServer(module);
 
-        expect(html).toBe("<div>disconnected|none|true</div>");
+        expect(html).toBe("<div>disconnected|none</div>");
         expect(echoInstances).toHaveLength(0);
     });
 
@@ -135,7 +141,7 @@ describe("server-side rendering", () => {
 
         const html = await renderOnServer(module);
 
-        expect(html).toBe("<div>disconnected|none|true</div>");
+        expect(html).toBe("<div>disconnected|none</div>");
         // no instance means no connector, so no Ably connection is opened during the server render
         expect(Echo).not.toHaveBeenCalled();
         expect(echoInstances).toHaveLength(0);
@@ -201,5 +207,25 @@ describe("server-side rendering", () => {
         expect(instance.onConnectionChange).toHaveBeenCalledTimes(2);
         expect(status.value).toBe("connected");
         expect(socketId.value).toBe("socket");
+    });
+
+    // Keep this test last: when setup() throws during renderToString, Vue leaves its current instance
+    // and effect scope set, so a client mount in a later test in this file would not run onMounted.
+    it("throws a clear error when any composable's channel() is called during server rendering", async () => {
+        const module = await getModule();
+        const Echo = (await import("@ably/laravel-echo")).default;
+
+        module.configureEcho({});
+
+        // 1..8: useEcho, useEchoPublic, useEchoPresence, useEchoNotification, useEchoModel, useChannel,
+        // usePresenceChannel, usePublicChannel
+        for (let index = 1; index <= 8; index++) {
+            await expect(renderOnServer(module, index)).rejects.toThrow(
+                /^channel\(\) is not available during server-side rendering \(channel ".+"\)\. .*onMounted or an event handler\./,
+            );
+        }
+
+        expect(Echo).not.toHaveBeenCalled();
+        expect(echoInstances).toHaveLength(0);
     });
 });
