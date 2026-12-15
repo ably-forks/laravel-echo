@@ -222,7 +222,7 @@ The hint starts with `@ably/laravel-echo: the auth endpoint refused the connecti
 2. **A middleware on the broadcasting auth route denied the request.**
 3. **The token that Echo presented could not be re-signed**, for example a malformed token or one from another app. This is rare.
 
-A 419, not a 403, means your auth route runs CSRF middleware and the CSRF token that Echo sent is outdated (Laravel's default broadcasting routes don't check it): refresh the CSRF token before you create Echo, or reload the page (see [CSRF tokens and 419 errors](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#csrf-tokens-and-419-errors)).
+A 419, not a 403, means your auth route runs CSRF middleware and the CSRF token that Echo sent is outdated (Laravel's default broadcasting routes don't check it from Laravel 8.16 on): refresh the CSRF token before you create Echo, or reload the page (see [CSRF tokens and 419 errors](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#csrf-tokens-and-419-errors)).
 
 **The built-in driver can be active although `ably/laravel-broadcaster` is installed** when the package's service provider is not registered, or registered too late:
 
