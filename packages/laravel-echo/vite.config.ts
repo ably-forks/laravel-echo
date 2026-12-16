@@ -32,6 +32,7 @@ const sandboxFiles = [
     "tests/ably/ably-private-channel.test.ts",
     "tests/ably/ably-renewal-switch.test.ts",
     "tests/ably/ably-sandbox.test.ts",
+    "tests/ably/guest-login-presence.test.ts",
     "tests/ably/ably-user-login.test.ts",
     "tests/ably/ably-user-rest-publishing.test.ts",
     "tests/ably/auth-endpoint.test.ts",
