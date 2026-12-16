@@ -23,43 +23,6 @@ import { toArray } from "../util";
 const channels: Record<string, ChannelData<BroadcastDriver>> = {};
 let activeEchoInstance: Echo<BroadcastDriver> | null = null;
 
-/**
- * fork: whether the rune runs inside svelte/server's render(). The runes ship compiled for the client, and
- * the client runtime has no effect context there, so $effect throws effect_orphan: that is the exact signal. A
- * browser (`window` defined) skips the probe and behaves as upstream. A client runtime without `window` (a Web
- * Worker, a custom renderer, Node tests with $effect.root) has an effect context, so it subscribes as upstream; the
- * probe leaves a no-op effect there. Only a rune called outside any effect without `window` reads as a server render.
- */
-const isServerRender = (): boolean => {
-    if (typeof window !== "undefined") {
-        return false;
-    }
-
-    try {
-        $effect(() => {});
-
-        return false;
-    } catch (error) {
-        if (error instanceof Error && error.message.includes("effect_orphan")) {
-            return true;
-        }
-
-        throw error;
-    }
-};
-
-// fork: $effect, except during server rendering, where the client runtime cannot run effects
-const clientEffect = (
-    serverRender: boolean,
-    fn: () => void | (() => void),
-): void => {
-    if (serverRender) {
-        return;
-    }
-
-    $effect(fn);
-};
-
 const clearChannelCache = (): void => {
     Object.keys(channels).forEach((channelId) => {
         delete channels[channelId];
@@ -261,19 +224,15 @@ export function useEcho<
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
     let events = toArray(resolveInput(event));
-    // fork: no subscription during server rendering, so channel() returns null there
-    const serverRender = isServerRender();
-    let subscription = (
-        serverRender ? null : resolveChannelSubscription<TDriver>(channel)
-    ) as Connection<TDriver>;
+    let subscription: Connection<TDriver> =
+        resolveChannelSubscription<TDriver>(channel);
 
     const eventCallback = (payload: TPayload) => {
         resolveCallback(callback)(payload);
     };
 
     const listen = () => {
-        // fork: during server rendering there is no channel to listen on, so a manual listen() is a no-op
-        if (listening || serverRender) {
+        if (listening) {
             return;
         }
 
@@ -301,7 +260,7 @@ export function useEcho<
         leaveChannel(channel, leaveAll, subscription);
     };
 
-    clientEffect(serverRender, () => {
+    $effect(() => {
         trackDependencies(dependencies);
         channel = resolveChannel(channelName, visibility);
         events = toArray(resolveInput(event));
@@ -357,7 +316,6 @@ export const useEchoNotification = <
         "private",
     );
 
-    const serverRender = isServerRender();
     let listening = false;
     let events = toArray(resolveInput(event))
         .map((e) => {
@@ -380,8 +338,7 @@ export const useEchoNotification = <
     };
 
     const listen = () => {
-        // fork: during server rendering there is no channel to listen on, so a manual listen() is a no-op
-        if (listening || serverRender) {
+        if (listening) {
             return;
         }
 
@@ -399,7 +356,7 @@ export const useEchoNotification = <
         listening = false;
     };
 
-    clientEffect(serverRender, () => {
+    $effect(() => {
         trackDependencies(dependencies);
         events = toArray(resolveInput(event))
             .map((e) => {
@@ -474,17 +431,14 @@ export function useChannel<
 ) {
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
-    // fork: no subscription during server rendering, so channel() returns null there
-    const serverRender = isServerRender();
-    let subscription = (
-        serverRender ? null : resolveChannelSubscription<TDriver>(channel)
-    ) as Connection<TDriver>;
+    let subscription: Connection<TDriver> =
+        resolveChannelSubscription<TDriver>(channel);
 
     const tearDown = (leaveAll: boolean = false) => {
         leaveChannel(channel, leaveAll, subscription);
     };
 
-    clientEffect(serverRender, () => {
+    $effect(() => {
         channel = resolveChannel(channelName, visibility);
 
         // fork: the first run keeps the subscription made at init, as useEcho does. Resolving
@@ -556,9 +510,8 @@ export const useEchoModel = <
 const useConnectionChange = (
     callback: (status: ConnectionStatus) => void,
     invokeOnMount: boolean = true,
-    serverRender: boolean = false,
 ): void => {
-    clientEffect(serverRender, () => {
+    $effect(() => {
         if (invokeOnMount) {
             callback(echo().connectionStatus());
         }
@@ -571,37 +524,21 @@ const useConnectionChange = (
 };
 
 export const useConnectionStatus = (): (() => ConnectionStatus) => {
-    // fork: "disconnected" during server rendering, without creating Echo there
-    const serverRender = isServerRender();
-    let status = $state<ConnectionStatus>(
-        serverRender ? "disconnected" : echo().connectionStatus(),
-    );
+    let status = $state<ConnectionStatus>(echo().connectionStatus());
 
-    useConnectionChange(
-        (newStatus) => {
-            status = newStatus;
-        },
-        true,
-        serverRender,
-    );
+    useConnectionChange((newStatus) => {
+        status = newStatus;
+    });
 
     return () => status;
 };
 
 export const useSocketId = (): (() => string | undefined) => {
-    // fork: undefined during server rendering, without creating Echo there
-    const serverRender = isServerRender();
-    let socketId = $state<string | undefined>(
-        serverRender ? undefined : echo().socketId(),
-    );
+    let socketId = $state<string | undefined>(echo().socketId());
 
-    useConnectionChange(
-        () => {
-            socketId = echo().socketId();
-        },
-        false,
-        serverRender,
-    );
+    useConnectionChange(() => {
+        socketId = echo().socketId();
+    }, false);
 
     return () => socketId;
 };
