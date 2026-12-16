@@ -1,8 +1,7 @@
+// @vitest-environment node
 /**
- * fork: the client side of server-side rendering, in the browser (jsdom). The composables
- * detect the server render by Vue's SSR context, not by a missing `window`: renderToString creates no Echo
- * instance here although `window` exists, and hydration then subscribes exactly once, as a client-only mount does.
- * tests/ssr.test.ts renders in Node without a DOM.
+ * A client without `window` and outside the DOM (a custom renderer, as NativeScript-Vue uses) subscribes
+ * through the composables as upstream's do.
  */
 import {
     afterEach,
@@ -12,8 +11,7 @@ import {
     it,
     vi,
 } from "vite-plus/test";
-import { createSSRApp, defineComponent, h, nextTick, type Ref } from "vue";
-import { renderToString } from "vue/server-renderer";
+import { createRenderer, defineComponent, h } from "vue";
 
 const { echoInstances } = vi.hoisted(() => ({
     echoInstances: [] as any[],
@@ -37,7 +35,7 @@ vi.mock("@ably/laravel-echo", () => {
             leaveChannel: vi.fn(),
             leaveAllChannels: vi.fn(),
             connectionStatus: vi.fn(() => "connected"),
-            socketId: vi.fn(() => "socket-1"),
+            socketId: vi.fn(() => "socket"),
             onConnectionChange: vi.fn(() => () => {}),
         };
 
@@ -51,7 +49,7 @@ vi.mock("@ably/laravel-echo", () => {
 
 const getModule = async () => import("../src/index");
 
-describe("hydrating server-rendered markup", () => {
+describe("custom renderer without a window", () => {
     beforeEach(() => {
         vi.resetModules();
         echoInstances.length = 0;
@@ -61,49 +59,65 @@ describe("hydrating server-rendered markup", () => {
         vi.clearAllMocks();
     });
 
-    it("subscribes exactly once on the client and not during the server render", async () => {
+    it("subscribes as upstream", async () => {
         const module = await getModule();
-        let status!: Ref<string>;
+
+        module.configureEcho({});
+
+        // a minimal custom renderer, as non-DOM Vue runtimes (NativeScript-Vue and the like) provide
+        type Node = { children: Node[]; text?: string };
+        const { createApp } = createRenderer<Node, Node>({
+            createElement: () => ({ children: [] }),
+            createText: (text) => ({ children: [], text }),
+            createComment: (text) => ({ children: [], text }),
+            setText: (node, text) => {
+                node.text = text;
+            },
+            setElementText: (node, text) => {
+                node.text = text;
+            },
+            insert: (child, parent) => {
+                parent.children.push(child);
+            },
+            remove: () => {},
+            parentNode: () => null,
+            nextSibling: () => null,
+            patchProp: () => {},
+        });
+
+        let status!: { value: string };
+        let socketId!: { value: string | undefined };
 
         const App = defineComponent({
             setup() {
                 status = module.useConnectionStatus();
+                socketId = module.useSocketId();
                 module.useEcho("orders", "OrderShipped", () => {});
+                module.useChannel("chat");
                 module.useEchoNotification("App.User.1");
 
-                return () => h("div", "orders");
+                return () => h("div");
             },
         });
 
-        module.configureEcho({});
+        createApp(App).mount({ children: [] });
 
-        expect(typeof window).toBe("object");
-
-        const html = await renderToString(createSSRApp(App));
-
-        expect(html).toBe("<div>orders</div>");
-        expect(echoInstances).toHaveLength(0);
-
-        const container = document.createElement("div");
-        container.innerHTML = html;
-        createSSRApp(App).mount(container);
-        await nextTick();
-
+        expect(typeof window).toBe("undefined");
         expect(echoInstances).toHaveLength(1);
 
         const [instance] = echoInstances;
 
-        expect(instance.private).toHaveBeenCalledTimes(2);
         expect(instance.private).toHaveBeenCalledWith("orders");
+        expect(instance.private).toHaveBeenCalledWith("chat");
         expect(instance.private).toHaveBeenCalledWith("App.User.1");
         expect(
             instance.private.mock.results[0].value.listen,
-        ).toHaveBeenCalledTimes(1);
+        ).toHaveBeenCalledWith("OrderShipped", expect.any(Function));
         expect(
-            instance.private.mock.results[1].value.notification,
+            instance.private.mock.results[2].value.notification,
         ).toHaveBeenCalledTimes(1);
-        expect(instance.onConnectionChange).toHaveBeenCalledTimes(1);
+        expect(instance.onConnectionChange).toHaveBeenCalledTimes(2);
         expect(status.value).toBe("connected");
-        expect(container.innerHTML).toBe("<div>orders</div>");
+        expect(socketId.value).toBe("socket");
     });
 });

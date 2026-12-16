@@ -266,17 +266,56 @@ The file is also exported as `@ably/laravel-echo-svelte/iife`. It does not inclu
 This applies to the Laravel Svelte starter kit (Inertia 3), which server-renders pages by default.
 
 1. **Install the Ably packages and add `configureEcho` by hand.** `php artisan install:broadcasting` only recognises React and Vue. For a Svelte kit it installs `laravel-echo` and `pusher-js` and copies a Pusher-style `resources/js/echo.js` that nothing imports. Ignore or delete both. Install `@ably/laravel-echo` and `@ably/laravel-echo-svelte`, and add `configureEcho` to `resources/js/app.ts` after the imports yourself.
-2. **Call `configureEcho` once.** `configureEcho({})` is enough with Ably (`configureEcho({ broadcaster: "ably" })` works too). `app.ts` is also the server-render entry (Inertia 3 generates it), so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or rune.
+2. **Call `configureEcho` once.** `configureEcho({})` is enough with Ably (`configureEcho({ broadcaster: "ably" })` works too). `app.ts` is also the server-render entry (Inertia 3 generates it), so the call runs on the server as well. It only stores the config, but the runes are not safe on the server, so guard the call with `typeof window !== "undefined"`: see [Server-side rendering](#server-side-rendering).
 3. **Put always-on runes in `layouts/AppLayout.svelte`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Runes in a page leave their channels when the page is destroyed.
-4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-sveltekit-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the runes unmount and leave.
+4. **Server rendering needs two rules, and logout needs nothing extra.** For server rendering, guard `configureEcho` and render components that use the runes after mount, as described in [Server-side rendering](#server-side-rendering). For logout, see [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload): the kits redirect to `/`, which has no app layout, so the runes unmount and leave.
 
-## Server-side rendering (SvelteKit and others)
+## Server-side rendering
 
-During server-side rendering (`svelte/server`'s `render()`, as in SvelteKit), the runes create no Echo instance and subscribe to nothing: the function from `useConnectionStatus()` returns `"disconnected"`, the one from `useSocketId()` returns `undefined`. In the browser they behave as upstream: they subscribe when the component is created. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server.
+Like upstream, the runes are not built for server-side rendering. In an Inertia app with SSR on (the starter-kit default):
 
-Calling `channel()` during server rendering throws an error that starts with `channel() is not available during server-side rendering`, because Echo only connects in the browser. Call `channel()` in `onMount`, in a `$effect` or in an event handler, where the component runs in the browser. `listen()`, `stopListening()`, `leave()` and `leaveChannel()` are safe to call on the server, and do nothing there. The examples in Laravel's [broadcasting documentation](https://laravel.com/docs/broadcasting#client-events) that call `channel()` at the top level of `<script>` (client events such as `whisper` and `listenForWhisper`, and the `useEchoModel` notification examples) work only on the client. With server-side rendering, move those `channel()` calls into `onMount`, a `$effect` or an event handler, otherwise rendering throws this error.
+1. Guard `configureEcho` so it runs only in the browser.
+2. Render components that use the runes after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later; run `npm install @inertiajs/svelte@^3.8.0` if your project pins an older version).
 
-Without a `window` (on the server, or in a client runtime such as a Web Worker), a rune that is called outside any component or effect root does nothing: it does not subscribe, because Echo cannot tell this case from a server render. Call the runes inside a component, or inside `$effect.root()`.
+If an SSR render throws, Inertia 3 falls back to client-side rendering (set `ssr.throw_on_error` in `config/inertia.php` to throw instead). With Inertia 3 (`inertiajs/inertia-laravel` 3.x), you can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`ssr.enabled` in `config/inertia.php`).
+
+In the app entry (`resources/js/app.ts`):
+
+```ts
+import { configureEcho } from "@ably/laravel-echo-svelte";
+
+if (typeof window !== "undefined") {
+    configureEcho({ broadcaster: "ably" });
+}
+```
+
+Put the rune in a child component and render that component inside `WhenMounted`:
+
+```svelte
+<!-- LiveOrders.svelte -->
+<script lang="ts">
+    import { useEcho } from "@ably/laravel-echo-svelte";
+
+    useEcho("orders.1", "OrderShipped", (e) => {
+        /* ... */
+    });
+</script>
+<span>Live</span>
+```
+
+Then, in the page or layout:
+
+```svelte
+<!-- Orders.svelte -->
+<script lang="ts">
+    import { WhenMounted } from "@inertiajs/svelte";
+    import LiveOrders from "./LiveOrders.svelte";
+</script>
+<WhenMounted>
+    {#snippet fallback()}<span></span>{/snippet}
+    <LiveOrders />
+</WhenMounted>
+```
 
 ## Not included
 

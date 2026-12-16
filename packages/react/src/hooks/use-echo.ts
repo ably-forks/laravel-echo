@@ -11,7 +11,6 @@ import {
     useRef,
     useState,
 } from "react";
-import * as ReactNamespace from "react";
 import { channelRegistryId, echo } from "../config";
 import type {
     BroadcastNotification,
@@ -492,33 +491,6 @@ export const useEchoModel = <
     );
 };
 
-const subscribeToNothing = () => () => {};
-
-/**
- * fork: the React counterpart of the Vue and Svelte server-render guards: whether this render is a server render, or the hydration of
- * server-rendered markup. React 18+ reports both through useSyncExternalStore's server snapshot, so the first client
- * render of hydrated markup matches the server's and React then re-renders with `false`. React 16.8/17 have no
- * useSyncExternalStore: there only a missing `window` marks the server. A plain client render is `false` either way,
- * so the browser behaves as upstream. Chosen once per module, so every render calls the same hooks.
- */
-// read from the namespace, not as a named import: React 16.8/17 have no such export, which a native ESM import of
-// their CommonJS build would reject
-const useSyncExternalStore = (
-    ReactNamespace as {
-        useSyncExternalStore?: typeof ReactNamespace.useSyncExternalStore;
-    }
-).useSyncExternalStore;
-
-const useServerRender: () => boolean =
-    typeof useSyncExternalStore === "function"
-        ? () =>
-              useSyncExternalStore(
-                  subscribeToNothing,
-                  () => false,
-                  () => true,
-              )
-        : () => typeof window === "undefined";
-
 const useConnectionChange = (
     callback: (status: ConnectionStatus) => void,
     invokeOnMount: boolean = true,
@@ -542,10 +514,8 @@ const useConnectionChange = (
 };
 
 export const useConnectionStatus = (): ConnectionStatus => {
-    const serverRender = useServerRender();
-    // fork: no Echo instance (so no Ably connection) during SSR; the mount effect then reports the real status
     const [status, setStatus] = useState<ConnectionStatus>(() =>
-        serverRender ? "disconnected" : echo().connectionStatus(),
+        echo().connectionStatus(),
     );
 
     useConnectionChange((newStatus) => {
@@ -556,17 +526,13 @@ export const useConnectionStatus = (): ConnectionStatus => {
 };
 
 export const useSocketId = (): string | undefined => {
-    const serverRender = useServerRender();
-    // fork: there is no connection during SSR. After hydrating server markup, read the socket ID on mount; a
-    // plain client render keeps upstream's behaviour (no read on mount)
-    const [readOnMount] = useState(serverRender);
     const [socketId, setSocketId] = useState<string | undefined>(() =>
-        serverRender ? undefined : echo().socketId(),
+        echo().socketId(),
     );
 
     useConnectionChange(() => {
         setSocketId(echo().socketId());
-    }, readOnMount);
+    }, false);
 
     return socketId;
 };

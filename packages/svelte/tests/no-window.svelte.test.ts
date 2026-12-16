@@ -1,8 +1,7 @@
 // @vitest-environment node
 /**
  * A client runtime without `window` (fork): a Web Worker, a custom renderer or Node tests run the runes with
- * the client runtime's effect context but no `window`. They must subscribe exactly as upstream does; only
- * svelte/server's render() (no effect context) skips the subscription (tests/ssr.test.ts).
+ * the client runtime's effect context but no `window`. They subscribe exactly as upstream does.
  */
 import { tick } from "svelte";
 import {
@@ -145,18 +144,5 @@ describe("client runtime without window", () => {
                 module.useEcho("orders", ".OrderShipped", () => {});
             }),
         ).toThrow("Echo has not been configured");
-    });
-
-    it("skips a rune called outside any effect, as it cannot tell it from a server render (documented limit)", async () => {
-        const module = await import("../src");
-
-        module.configureEcho({});
-
-        const hook = module.useEcho("orders", ".OrderShipped", () => {});
-
-        expect(() => hook.channel()).toThrow(
-            "channel() is not available during server-side rendering",
-        );
-        expect(echoInstances).toHaveLength(0);
     });
 });
