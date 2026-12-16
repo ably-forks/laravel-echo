@@ -19,6 +19,7 @@ The React, Vue and Svelte packages use `@ably/laravel-echo` as a peer dependency
 
 - Setup, options and troubleshooting: the [`@ably/laravel-echo` README](packages/laravel-echo/README.md).
 - Upgrading: [UPDATING.md](UPDATING.md).
+- Moving from Pusher or Reverb: [Migrating from Pusher or Reverb](UPDATING.md#migrating-from-pusher-or-reverb).
 - Release notes: [CHANGELOG-ABLY.md](CHANGELOG-ABLY.md).
 - Ably: the [Ably documentation](https://ably.com/docs).
 - Laravel broadcasting: the [Laravel documentation](https://laravel.com/docs/broadcasting).
