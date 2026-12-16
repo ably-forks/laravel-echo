@@ -252,13 +252,49 @@ The file is also exported as `@ably/laravel-echo-react/iife`. It does not includ
 This applies to the Laravel React starter kit (Inertia 3), which server-renders pages by default.
 
 1. **Install the Ably packages, not the Laravel ones.** `php artisan install:broadcasting` installs `laravel-echo`, `pusher-js` and `@laravel/echo-react`, and writes `import { configureEcho } from "@laravel/echo-react"`. Install `@ably/laravel-echo` and `@ably/laravel-echo-react` instead, and import from `@ably/laravel-echo-react`. To keep the generated import, you can alias the adapter, `"@laravel/echo-react": "npm:@ably/laravel-echo-react@^2"` (and install `@ably/laravel-echo` too). This was tried with local packages only, so check it once 2.0.0 is published. Don't alias only `laravel-echo`: the upstream adapters bundle their own Echo.
-2. **Call `configureEcho` once, after the imports in `resources/js/app.tsx`**, where `install:broadcasting` puts it. `configureEcho({ broadcaster: "ably" })`, as the installer writes it, works too. That file is also the server-render entry, so the call runs on the server as well. It only stores the config: Echo is created by the first `echo()` call or hook.
+2. **Call `configureEcho` once, after the imports in `resources/js/app.tsx`**, where `install:broadcasting` puts it. `configureEcho({ broadcaster: "ably" })`, as the installer writes it, works too. That file is also the server-render entry, so the call runs on the server as well. It only stores the config, but the hooks are not safe on the server, so guard the call with `typeof window !== "undefined"`: see [Server-side rendering](#server-side-rendering).
 3. **Put always-on hooks in `layouts/app-layout.tsx`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Hooks in a page leave their channels when the page unmounts.
-4. **Server rendering and logout need nothing extra.** See [Server-side rendering](#server-side-rendering-inertia-ssr-and-others) for the first, and [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the second: the kits redirect to `/`, which has no app layout, so the hooks unmount and leave.
+4. **Server rendering needs two rules, and logout needs nothing extra.** For server rendering, guard `configureEcho` and render components that use the hooks after mount, as described in [Server-side rendering](#server-side-rendering). For logout, see [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload): the kits redirect to `/`, which has no app layout, so the hooks unmount and leave.
 
-## Server-side rendering (Inertia SSR and others)
+## Server-side rendering
 
-During server-side rendering (`react-dom/server`, as with Inertia's SSR in the Laravel starter kits), the hooks create no Echo instance and subscribe to nothing: `useConnectionStatus` returns `"disconnected"`, `useSocketId` returns `undefined`, and the channel of `useEcho` and `useChannel` is `null`. With React 18 or later, when the browser hydrates that markup, the first render shows the same values, so it matches the server's, and the hooks then report the real status and socket ID. In a browser render without SSR they behave as upstream. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server. With React 16.8 or 17, which have no `useSyncExternalStore`, only a missing `window` marks the server render: a server that defines `window` renders as a browser and can create Echo, and hydration starts with the live values, so the first render can differ from the server's markup when Echo is already connected.
+Like upstream, the hooks are not built for server-side rendering. In an Inertia app with SSR on (the starter-kit default):
+
+1. Guard `configureEcho` so it runs only in the browser.
+2. Render components that use the hooks after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later; run `npm update @inertiajs/react` if your project pins an older version).
+
+If an SSR render throws, Inertia falls back to client-side rendering and logs the error. You can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`config/inertia.php`).
+
+In the app entry (`resources/js/app.tsx`):
+
+```ts
+import { configureEcho } from "@ably/laravel-echo-react";
+
+if (typeof window !== "undefined") {
+    configureEcho({ broadcaster: "ably" });
+}
+```
+
+```tsx
+import { WhenMounted } from "@inertiajs/react";
+import { useConnectionStatus, useEcho } from "@ably/laravel-echo-react";
+
+function ConnectionBar() {
+    const status = useConnectionStatus();
+
+    return <span>{status}</span>;
+}
+
+// In the layout:
+<WhenMounted fallback={null}>
+    <ConnectionBar />
+</WhenMounted>;
+
+// Inside a page component, `useEcho` needs nothing (it subscribes in an effect):
+useEcho("orders.1", "OrderShipped", (e) => {
+    /* ... */
+});
+```
 
 ## Not included
 
