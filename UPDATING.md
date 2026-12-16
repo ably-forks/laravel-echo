@@ -5,12 +5,14 @@
 This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) in the laravel-broadcaster README and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
 
 1. Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`. If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`, change the imports in your code to match, and replace the Pusher or Reverb options in `configureEcho({...})` with `configureEcho({})`.
-2. Swap the Echo setup for `new Echo({})`:
+2. Switch the import to `@ably/laravel-echo`. Keep the options that step 3 lists as kept, and drop the rest:
 
     ```js
     import Echo from "@ably/laravel-echo";
 
-    window.Echo = new Echo({});
+    window.Echo = new Echo({
+        // authEndpoint, auth, csrfToken, bearerToken or namespace, if you set them
+    });
     ```
 
 3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken` and `namespace`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.

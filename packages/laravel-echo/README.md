@@ -138,10 +138,10 @@ laravel-broadcaster 2.x gives every guest a client ID (see [Guest client ids](ht
 
 - `connection.bind("connected" | "state_change", callback)` becomes `window.Echo.onConnectionChange(callback)`, or `window.Echo.connector.ably.connection.on(...)`.
 - `connector.pusher.connection.socket_id` becomes `window.Echo.socketId()`.
-- `channel.subscription` becomes `channel.channel`, the Ably channel.
+- `channel.subscription` becomes `channel.channel`, the Ably channel. It has no `bind()`: use the Echo channel's `listen(event, callback)`, or the Ably channel's `subscribe(event, callback)`.
 - `pusher:subscription_error` becomes the channel's `.error(callback)`.
 
-Pusher's `bind("connected", callback)` fires for one state. `onConnectionChange(callback)` receives every status (`"connected"`, `"connecting"`, `"reconnecting"`, `"disconnected"` and `"failed"`), so check it:
+Pusher's `bind("connected", callback)` fires for one state, and its `state_change` callback receives `{ previous, current }`. `onConnectionChange(callback)` receives only the new status, for every status (`"connected"`, `"connecting"`, `"reconnecting"`, `"disconnected"` and `"failed"`), so check it:
 
 ```js
 window.Echo.onConnectionChange((status) => {
