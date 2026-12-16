@@ -253,7 +253,7 @@ In upstream `laravel-echo`, `broadcaster: "ably"` is a Pusher-protocol connectio
 
 ## Troubleshooting
 
-Echo logs the hints below to the browser console: the auth endpoint hints once per page, the 40161 hint once per connector.
+Echo logs the hints below to the browser console: the auth endpoint hints once per page, the MAU hints once per error code and connector.
 
 ### The connection token request gets a 403
 
@@ -277,11 +277,11 @@ On Laravel 13.41.0 and later this fails silently on the server: Laravel falls ba
 
 The hint starts with `@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response`. Your auth endpoint answered with `{"auth": "key:signature"}`, the response of Laravel's built-in `ably` broadcaster, instead of an Ably token. Install `ably/laravel-broadcaster` 2.x and check that it is active, as described above.
 
-### 40161 on MAU-billed Ably accounts
+### 40169 on MAU-billed Ably accounts
 
-On an Ably account billed by monthly active users (MAU), every connection needs a client ID. laravel-broadcaster 2.x always issues one, also to guests. If a connection still has none, it fails with 40161 and Echo logs:
+On an Ably account billed by monthly active users (MAU), every connection needs a client ID. laravel-broadcaster 2.x always issues one, also to guests. If a connection still has none, it fails with 40169 and Echo logs:
 
-> Your Ably account requires an identified client on every connection (MAU billing), but this connection has no clientId. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
+> Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
 
 This happens when the token does not come from laravel-broadcaster 2.x, for example from your own `requestTokenFn` endpoint.
 
