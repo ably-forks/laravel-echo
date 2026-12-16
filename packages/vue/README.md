@@ -265,7 +265,7 @@ Like upstream, the composables are not built for server-side rendering. In an In
 1. Guard `configureEcho` so it runs only in the browser.
 2. Render components that use the composables after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later; run `npm update @inertiajs/vue3` if your project pins an older version).
 
-If an SSR render throws, Inertia falls back to client-side rendering and logs the error. You can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`config/inertia.php`).
+If an SSR render throws, Inertia falls back to client-side rendering (set `ssr.throw_on_error` in `config/inertia.php` to throw instead). You can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`config/inertia.php`).
 
 In the app entry (`resources/js/app.ts`):
 
