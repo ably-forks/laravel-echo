@@ -1,8 +1,7 @@
 // @vitest-environment node
 /**
  * A client runtime without `window` (fork): a Web Worker, a custom renderer or Node tests run the runes with
- * the client runtime's effect context but no `window`. They must subscribe exactly as upstream does; only
- * svelte/server's render() (no effect context) skips the subscription (tests/ssr.test.ts).
+ * the client runtime's effect context but no `window`. They subscribe exactly as upstream does.
  */
 import { tick } from "svelte";
 import {
