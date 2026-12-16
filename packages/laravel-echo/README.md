@@ -29,7 +29,7 @@ npm install @ably/laravel-echo
 
 ## Setup
 
-Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace it with the snippet below and see [Migrating from Pusher or Reverb](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#migrating-from-pusher-or-reverb):
+Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace its Pusher-only options with the snippet below (keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken` and `namespace` if you set them) and see [Migrating from Pusher or Reverb](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#migrating-from-pusher-or-reverb):
 
 ```js
 import Echo from "@ably/laravel-echo";
@@ -138,7 +138,7 @@ laravel-broadcaster 2.x gives every guest a client ID (see [Guest client ids](ht
 
 - `connection.bind("connected" | "state_change", callback)` becomes `window.Echo.onConnectionChange(callback)`, or `window.Echo.connector.ably.connection.on(...)`.
 - `connector.pusher.connection.socket_id` becomes `window.Echo.socketId()`.
-- `channel.subscription` becomes `channel.channel`, the Ably channel. It has no `bind()`: use the Echo channel's `listen(event, callback)`, or the Ably channel's `subscribe(event, callback)`.
+- `channel.subscription` becomes `channel.channel`, the Ably channel. It has no `bind()`: use the Echo channel's `listen(event, callback)`, or the Ably channel's `subscribe(event, callback)`. `listen()` callbacks receive `(data, metadata)`; Ably's `subscribe()` callback receives one message object with `data`.
 - `pusher:subscription_error` becomes the channel's `.error(callback)`.
 
 Pusher's `bind("connected", callback)` fires for one state, and its `state_change` callback receives `{ previous, current }`. `onConnectionChange(callback)` receives only the new status, for every status (`"connected"`, `"connecting"`, `"reconnecting"`, `"disconnected"` and `"failed"`), so check it:
@@ -151,7 +151,7 @@ window.Echo.onConnectionChange((status) => {
 });
 ```
 
-`onConnectionChange` is not called for the current status when you subscribe, so code that should also run when Echo is already connected can check `window.Echo.connectionStatus()` once.
+`onConnectionChange` is not called for the current status when you subscribe, so code that should also run when Echo is already connected can check `window.Echo.connectionStatus()` once. If you need the previous status for transition logic, keep it in a variable and update it in the callback.
 
 Ably's connection states map to these statuses as described in [Connection status](#connection-status).
 
