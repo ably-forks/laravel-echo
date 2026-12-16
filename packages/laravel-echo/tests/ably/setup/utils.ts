@@ -1,7 +1,7 @@
 import { httpRequestAsync } from "../../../src/channel/ably/utils";
 import type Echo from "../../../src/echo";
 import type {
-    AblyRealtimeChannel,
+    RealtimeChannel,
     ConnectionStateChange,
     ErrorInfo,
 } from "../../../src/types/ably";
@@ -100,7 +100,7 @@ export type PresenceWatch = {
  * only observes: nothing fails on them. Call it right after join(), as the hooks call here()/joining().
  */
 export const watchPresence = (presenceChannel: {
-    channel: AblyRealtimeChannel;
+    channel: RealtimeChannel;
     error: (callback: CallableFunction) => unknown;
 }): PresenceWatch => {
     let lastAttachResumed: boolean | undefined;
@@ -134,10 +134,7 @@ export const watchPresence = (presenceChannel: {
  * Resolves once the channel's presence set, after the sync, contains `clientId`; it re-checks on every presence
  * message. Call it once the channel is attached (get() would otherwise attach it outside Echo's authorization).
  */
-export const presenceMember = (
-    channel: AblyRealtimeChannel,
-    clientId: string,
-) =>
+export const presenceMember = (channel: RealtimeChannel, clientId: string) =>
     new Promise<void>((resolve, reject) => {
         let done = false;
         const check = async () => {
@@ -156,7 +153,7 @@ export const presenceMember = (
     });
 
 /** Presence state for the diagnostic: members seen locally (no attach or sync wait, at most 250 ms). */
-const describePresence = async (channel: AblyRealtimeChannel) => {
+const describePresence = async (channel: RealtimeChannel) => {
     const parts = [
         `presence syncComplete ${String(channel.presence.syncComplete)}`,
     ];
@@ -199,7 +196,7 @@ export const waitWithDiagnostics = <T>(
     waitingFor: string,
     task: { timeout: number },
     echo: Echo<"ably">,
-    channel?: { channel: AblyRealtimeChannel; lastEnterSucceeded?: boolean },
+    channel?: { channel: RealtimeChannel; lastEnterSucceeded?: boolean },
     details?: Partial<PresenceWatch> & { logTail?: () => string[] },
 ): Promise<T> => {
     // No usable timeout (0, unset, or not above the margin): never give up before the test does; just wait.

@@ -1,6 +1,6 @@
 import type {
-    AblyRealtime,
-    AblyRealtimeChannel,
+    PubSubClient,
+    RealtimeChannel,
     ErrorInfo,
     InboundMessage,
 } from "../types/ably";
@@ -24,7 +24,7 @@ export class AblyChannel extends Channel {
     /**
      * The Ably client instance.
      */
-    ably: AblyRealtime;
+    ably: PubSubClient;
 
     /**
      * The name of the channel.
@@ -39,7 +39,7 @@ export class AblyChannel extends Channel {
     /**
      * The subscription of the channel.
      */
-    channel: AblyRealtimeChannel;
+    channel: RealtimeChannel;
 
     /**
      * An array containing all registered subscribed listeners.
