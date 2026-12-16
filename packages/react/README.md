@@ -298,7 +298,7 @@ useEcho("orders.1", "OrderShipped", (e) => {
 });
 ```
 
-A mount guard of your own, for projects that cannot use `WhenMounted`:
+A mount guard of your own, for projects that cannot use `WhenMounted` (wrap the components that use the hooks in `<ClientOnly>`):
 
 ```tsx
 import { useEffect, useState, type ReactNode } from "react";
@@ -308,7 +308,7 @@ function ClientOnly({ children }: { children: ReactNode }) {
 
     useEffect(() => setMounted(true), []);
 
-    return mounted ? children : null;
+    return mounted ? <>{children}</> : null;
 }
 ```
 
