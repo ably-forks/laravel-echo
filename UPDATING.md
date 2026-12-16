@@ -1,5 +1,35 @@
 # Upgrade / Migration Guide
 
+## Migrating from Pusher or Reverb
+
+This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) in the laravel-broadcaster README and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
+
+1. Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`. If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`, change the imports in your code to match, and replace the Pusher or Reverb options in `configureEcho({...})` with `configureEcho({})`.
+2. Switch the import to `@ably/laravel-echo`. Keep the options that step 3 lists as kept, and drop the rest:
+
+    ```js
+    import Echo from "@ably/laravel-echo";
+
+    window.Echo = new Echo({
+        // authEndpoint, auth, csrfToken, bearerToken, namespace or withoutInterceptors, if you set them
+    });
+    ```
+
+3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`, `namespace` and `withoutInterceptors`: Echo uses them (see [Echo options in 2.0.0](#echo-options-in-200)). The first four configure Echo's token request and are ignored if you pass `requestTokenFn` or `client`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
+4. Check the differences below, then build your assets.
+
+### Pusher-only options
+
+Echo passes the options it doesn't know to Ably, which ignores unknown ones, so `cluster`, `wsHost`, `forceTLS` and the like do nothing. Two cases are not harmless: `key` is parsed as an Ably key and fails (error 40400), and a custom `authorizer` is ignored, so Echo keeps requesting tokens from `authEndpoint` without any message. Pass `requestTokenFn` instead of an `authorizer` (see [`requestTokenFn`](#requesttokenfn)). `channelAuthorization` is passed to Ably and ignored; Echo drops `userAuthentication` and `host`.
+
+### Differences from Pusher and Reverb
+
+- **`Echo.connector.pusher` does not exist.** Use `Echo.connector.ably` for the Ably client, or Echo's own `connectionStatus()`, `onConnectionChange()` and `socketId()`. See [Migrating from Pusher](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#migrating-from-pusher-connection-code) in the README.
+- **Channel names on the wire** use `private:` and `presence:` instead of `private-` and `presence-`. `routes/channels.php` doesn't change. Mobile apps, webhooks and other clients that read the same channels must use the new names (`private:orders.1`).
+- **`leaveChannel()`** needs the connector name: `leaveChannel("private-orders.1")` or a bare name throws. Use `leave("orders.1")` or `leaveChannel("orders.1", "private")`.
+- **Encrypted private channels** (`encryptedPrivate()`) are not supported and throw. `private()` works but without end-to-end encryption.
+- **Presence** is per connection, see [Unchanged from 1.1](#unchanged-from-11).
+
 <a id="1x--200"></a>
 
 ## 1.x → 2.0.0
@@ -56,7 +86,7 @@ Echo's own options with the `ably` broadcaster. Every other option is passed to 
 | `client` | `PubSubClient` | none | Your own Ably client, used as is: Echo does not switch its identity. |
 | `token` | `string` | none | An initial token (JWT), used before the first token request. Every new client created by `echo.connect()` gets it again: after a login or logout, pass a fresh token or omit it. Don't call `echo.connect()` while hooks are mounted. |
 | `autoConnect` | `boolean` | `true` | An Ably client option. With `false`, the connection waits for `echo.connector.ably.connect()`, and `connectionStatus()` is `"disconnected"` until then. |
-| `endpoint` | `string` | not set (Ably's default) | Ably's endpoint. `environment`, `realtimeHost` and `restHost` are mapped to it, with a warning. |
+| `endpoint` | `string` | not set (Ably's default) | Ably's endpoint, for a custom domain, a dedicated cluster or a sandbox. Undefined or empty keeps the default. |
 | `httpRequestTimeout` | `number` (ms) | `10000` | Also applies to the request to `authEndpoint`. |
 | `withoutInterceptors` | `boolean` | `false` | Set `true` to skip the `X-Socket-Id` request interceptors. |
 
@@ -112,6 +142,8 @@ During Echo's own reconnect for a client ID change (login, logout, user switch),
 - `existingToken` is `null` until Echo has a token;
 - it must resolve with your server's token response, `{ token, info? }` (`info` is the presence member data);
 - each call is bounded to 30 s. Don't wrap it in try/catch: Echo handles its errors.
+
+Use it instead of a custom `authorizer`: Echo passes `authorizer` and `channelAuthorization` to Ably, which ignores them, and drops `userAuthentication`, so none of the three has any effect.
 
 A function typed `(channelName: string, existingToken: string)`, as in the 1.x README, still compiles.
 
