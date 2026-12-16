@@ -289,8 +289,12 @@ useEcho("orders.1", "OrderShipped", (e) => {
 });
 </script>
 <template><span>Live</span></template>
+```
 
-<!-- In the page or layout -->
+Then, in the page or layout:
+
+```vue
+<!-- Orders.vue -->
 <script setup lang="ts">
 import { WhenMounted } from "@inertiajs/vue3";
 import LiveOrders from "./LiveOrders.vue";

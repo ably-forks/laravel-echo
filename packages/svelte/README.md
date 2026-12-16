@@ -301,8 +301,12 @@ Put the rune in a child component and render that component inside `WhenMounted`
     });
 </script>
 <span>Live</span>
+```
 
-<!-- In the page or layout -->
+Then, in the page or layout:
+
+```svelte
+<!-- Orders.svelte -->
 <script lang="ts">
     import { WhenMounted } from "@inertiajs/svelte";
     import LiveOrders from "./LiveOrders.svelte";
