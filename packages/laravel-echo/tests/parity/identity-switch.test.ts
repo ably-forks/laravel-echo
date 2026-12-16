@@ -601,6 +601,51 @@ describe("switchIdentityOnRenewal: a renewed token that carries another clientId
     });
 });
 
+describe("several implicit attaches of one presence channel reject with the switch's 40102", () => {
+    /** A presence channel whose attach() promises stay pending; the channel never changes state. */
+    const setup = () => {
+        const client = makeFakeAblyClient("user1");
+        const fake = client.channels.get("presence:room");
+        const rejectors: Array<(e: unknown) => void> = [];
+        fake.attach.mockImplementation(
+            () => new Promise((_, reject) => rejectors.push(reject)),
+        );
+        const echoChannel = new AblyPresenceChannel(
+            client,
+            "presence:room",
+            ECHO_OPTIONS,
+            stubAuth as AblyAuth,
+        );
+        const errorListener = vi.fn();
+        echoChannel.error(errorListener);
+        echoChannel.here(() => undefined); // a second implicit attach: presence.subscribe()
+        beginIdentitySwitch(client as object);
+        return { fake, errorListener, rejectors };
+    };
+
+    test("the same error object from the constructor's subscribe() and from here() is not reported", async () => {
+        const { fake, errorListener, rejectors } = setup();
+        expect(rejectors.length).toBeGreaterThanOrEqual(2);
+        const err = ablyError("mismatched clientId", SWITCH);
+        rejectors.forEach((reject) => reject(err)); // ably rejects every pending attach with the connection's one error
+        await settle();
+        expect(fake.state).toBe("initialized"); // no state change reported it
+        expect(errorListener).not.toHaveBeenCalled();
+    });
+
+    test("a different 40102 object after the first is still delivered once", async () => {
+        const { errorListener, rejectors } = setup();
+        expect(rejectors.length).toBeGreaterThanOrEqual(2);
+        const [first, ...others] = rejectors;
+        first(ablyError("mismatched clientId", SWITCH));
+        await settle();
+        const second = ablyError("mismatched clientId", SWITCH);
+        others.forEach((reject) => reject(second));
+        await settle();
+        expect(errorListener).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("a presence channel gets the same failure through its state change and its enter() rejection", () => {
     const setup = () => {
         const client = makeFakeAblyClient("user1");
