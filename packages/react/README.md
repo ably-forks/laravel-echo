@@ -261,7 +261,7 @@ This applies to the Laravel React starter kit (Inertia 3), which server-renders 
 Like upstream, the hooks are not built for server-side rendering. In an Inertia app with SSR on (the starter-kit default):
 
 1. Guard `configureEcho` so it runs only in the browser.
-2. Render components that use the hooks after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later; run `npm update @inertiajs/react` if your project pins an older version).
+2. Render components that use the hooks after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later; run `npm install @inertiajs/react@^3.8.0` if your project pins an older version).
 
 If an SSR render throws, Inertia falls back to client-side rendering (set `ssr.throw_on_error` in `config/inertia.php` to throw instead). You can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`config/inertia.php`).
 
@@ -274,6 +274,8 @@ if (typeof window !== "undefined") {
     configureEcho({ broadcaster: "ably" });
 }
 ```
+
+Put status widgets in `WhenMounted`; `useEcho` in a page component needs nothing, because it subscribes in an effect:
 
 ```tsx
 import { WhenMounted } from "@inertiajs/react";
