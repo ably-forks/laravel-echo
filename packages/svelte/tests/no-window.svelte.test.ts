@@ -154,9 +154,7 @@ describe("client runtime without window", () => {
 
         const hook = module.useEcho("orders", ".OrderShipped", () => {});
 
-        expect(() => hook.channel()).toThrow(
-            "channel() is not available during server-side rendering",
-        );
+        expect(hook.channel()).toBeNull();
         expect(echoInstances).toHaveLength(0);
     });
 });

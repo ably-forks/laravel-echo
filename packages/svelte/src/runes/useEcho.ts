@@ -18,7 +18,7 @@ import type {
     ModelPayload,
     ReactiveInput,
 } from "../types";
-import { serverRenderChannelError, toArray } from "../util";
+import { toArray } from "../util";
 
 const channels: Record<string, ChannelData<BroadcastDriver>> = {};
 let activeEchoInstance: Echo<BroadcastDriver> | null = null;
@@ -261,7 +261,7 @@ export function useEcho<
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
     let events = toArray(resolveInput(event));
-    // fork: no subscription during server rendering, so channel() throws there
+    // fork: no subscription during server rendering, so channel() returns null there
     const serverRender = isServerRender();
     let subscription = (
         serverRender ? null : resolveChannelSubscription<TDriver>(channel)
@@ -336,13 +336,7 @@ export function useEcho<
         /**
          * Channel instance
          */
-        channel: () => {
-            if (serverRender) {
-                throw serverRenderChannelError(resolveInput(channelName));
-            }
-
-            return subscription as ChannelReturnType<TDriver, TVisibility>;
-        },
+        channel: () => subscription as ChannelReturnType<TDriver, TVisibility>,
     };
 }
 
@@ -480,7 +474,7 @@ export function useChannel<
 ) {
     let initialized = false;
     let channel = resolveChannel(channelName, visibility);
-    // fork: no subscription during server rendering, so channel() throws there
+    // fork: no subscription during server rendering, so channel() returns null there
     const serverRender = isServerRender();
     let subscription = (
         serverRender ? null : resolveChannelSubscription<TDriver>(channel)
@@ -516,13 +510,7 @@ export function useChannel<
         /**
          * Channel instance
          */
-        channel: () => {
-            if (serverRender) {
-                throw serverRenderChannelError(resolveInput(channelName));
-            }
-
-            return subscription as ChannelReturnType<TDriver, TVisibility>;
-        },
+        channel: () => subscription as ChannelReturnType<TDriver, TVisibility>,
     };
 }
 

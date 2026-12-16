@@ -99,9 +99,7 @@ describe("hydration after server rendering", () => {
             "connected",
         );
         expect(document.querySelector("#socket")?.textContent).toBe("socket-1");
-        expect(document.querySelector("#channel")?.textContent).toBe(
-            "channel-hook",
-        );
+        expect(document.querySelector("#channel")?.textContent).toBe("channel");
 
         // useEcho, useEchoNotification + useEchoModel (one private channel) and useChannel
         expect(instance.private.mock.calls).toEqual([

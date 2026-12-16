@@ -30,7 +30,7 @@ const source = `
     } from ${JSON.stringify(srcIndex)};
 
     // manual: also call the returned controls during rendering (the server render must not throw)
-    let { manual = false, readChannel = false } = $props();
+    let { manual = false } = $props();
 
     const status = useConnectionStatus();
     const socketId = useSocketId();
@@ -43,11 +43,6 @@ const source = `
     const account = useChannel("account");
     usePresenceChannel("lobby");
     usePublicChannel("news");
-
-    // readChannel: call channel() during rendering (it throws on the server)
-    if (readChannel) {
-        orders.channel();
-    }
 
     if (manual) {
         for (const controls of [orders, notifications]) {
@@ -67,7 +62,7 @@ const source = `
 
 <p id="status">{status()}</p>
 <p id="socket">{socketId() ?? "no-socket"}</p>
-<p id="channel">{typeof orders.channel === "function" ? "channel-hook" : "no-hook"}</p>
+<p id="channel">{orders.channel() === null ? "no-channel" : "channel"}</p>
 `;
 
 export type FixtureModule = { default: Component };

@@ -60,12 +60,9 @@ describe("built ESM: server-render signal", () => {
         built.configureEcho({ broadcaster: "null" });
 
         // the minified build still recognises the client runtime's effect_orphan error
-        const hook = built.useEcho("orders", ".OrderShipped", () => {});
-
-        expect(() => hook.channel()).toThrow(
-            "channel() is not available during server-side rendering",
-        );
-        expect(() => hook.leave()).not.toThrow();
+        expect(
+            built.useEcho("orders", ".OrderShipped", () => {}).channel(),
+        ).toBeNull();
         expect(built.useConnectionStatus()()).toBe("disconnected");
         expect(built.useSocketId()()).toBeUndefined();
     });
@@ -140,12 +137,12 @@ describe("IIFE: server-render signal", () => {
         expect(vm.runInContext("EchoSvelte.useConnectionStatus()()", ctx)).toBe(
             "disconnected",
         );
-        expect(() =>
+        expect(
             vm.runInContext(
                 `EchoSvelte.useEcho("orders", ".E", () => {}).channel()`,
                 ctx,
             ),
-        ).toThrow("channel() is not available during server-side rendering");
+        ).toBeNull();
     });
 
     it("never probes with window: outside any effect it throws effect_orphan, as upstream", () => {

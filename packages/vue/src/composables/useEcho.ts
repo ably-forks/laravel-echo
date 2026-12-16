@@ -24,13 +24,13 @@ import type {
     ModelEvents,
     ModelPayload,
 } from "../types";
-import { serverRenderChannelError, toArray } from "../util";
+import { toArray } from "../util";
 
 const channels: Record<string, ChannelData<BroadcastDriver>> = {};
 
 /**
  * fork: during server-side rendering the composables create no Echo instance and subscribe
- * to nothing; channel() throws there. Every client, with or without `window` (the browser, custom renderers,
+ * to nothing; channel() returns null there. Every client, with or without `window` (the browser, custom renderers,
  * workers), behaves exactly as upstream's. The server renderer provides the SSR context to the app; call this in
  * setup, where inject() works.
  */
@@ -269,13 +269,7 @@ export function useEcho<
         /**
          * Channel instance
          */
-        channel: () => {
-            if (!subscription) {
-                throw serverRenderChannelError(channelName);
-            }
-
-            return subscription as ChannelReturnType<TDriver, TVisibility>;
-        },
+        channel: () => subscription as ChannelReturnType<TDriver, TVisibility>,
     };
 }
 
@@ -307,7 +301,7 @@ export const useEchoNotification = <
         .flat();
 
     const listening = ref(false);
-    // fork: result.channel() throws during SSR, so the notification paths below never call it on the server
+    // fork: result.channel() is null during SSR
     const serverRendering = isServerRendering();
 
     const cb = (notification: BroadcastNotification<TPayload>) => {
@@ -434,13 +428,7 @@ export function useChannel<
         /**
          * Channel instance
          */
-        channel: () => {
-            if (!subscription) {
-                throw serverRenderChannelError(channelName);
-            }
-
-            return subscription as ChannelReturnType<TDriver, TVisibility>;
-        },
+        channel: () => subscription as ChannelReturnType<TDriver, TVisibility>,
     };
 }
 
