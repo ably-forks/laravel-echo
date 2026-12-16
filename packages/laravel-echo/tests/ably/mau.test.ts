@@ -11,10 +11,10 @@ import {
 import type { MockInstance } from "vite-plus/test";
 /**
  * MAU (monthly active users) behaviour of Echo, against a real MAU-enforced sandbox app (`setup({ mau: true })`): the
- * server requires an identified client, so a connection with a null or '*' clientId is refused with 40161.
+ * server requires an identified client, so a connection with a null or '*' clientId is refused with 40169.
  * The mock auth server behaves like laravel-broadcaster 2.0: guests always get a guest client id, so guest, login, user
- * switch and logout never hit 40161. Only a custom auth endpoint that signs a token without a clientId
- * (`getSignedTokenWithoutGuestId`) is still refused, and Echo then logs the 40161 hint once.
+ * switch and logout never hit 40169. Only a custom auth endpoint that signs a token without a clientId
+ * (`getSignedTokenWithoutGuestId`) is still refused, and Echo then logs the hint once.
  *
  * Skip behaviour: the other sandbox suites have no skip mechanism (an unreachable sandbox fails their beforeAll).
  * Locally, beforeAll remembers the reason and each test returns early with a console.warn instead; in CI
@@ -104,6 +104,7 @@ const unpatchConnector = () => {
 /** Call before an assertion that exactly one hint was logged: prints one JSON block only when it was not. */
 const dumpHintDiagnostics = (hints: any[][]) => {
     if (hints.length === 1) return;
+    // oxlint-disable-next-line no-console -- the diagnostic block is the point of this helper
     console.log(
         `MAU_HINT_DIAGNOSTICS ${JSON.stringify({
             test: expect.getState().currentTestName,
@@ -125,6 +126,7 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
 
     const skipped = () => {
         if (skipReason) {
+            // oxlint-disable-next-line no-console -- tells the reader why the suite did nothing locally
             console.warn(
                 `MAU suite skipped: sandbox unreachable: ${skipReason}`,
             );
@@ -143,8 +145,15 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
     /** A custom auth endpoint (not laravel-broadcaster v2): a request without a user gets a token with no clientId. */
     const connectEchoWithCustomEndpoint = () =>
         connectEcho(mockAuthServer.getSignedTokenWithoutGuestId);
+    const MAU_NO_CLIENT_ID_CODE = 40169;
     const hintCalls = () =>
-        errorSpy.mock.calls.filter((call) => String(call[0]).includes("40161"));
+        errorSpy.mock.calls.filter((call) =>
+            String(call[0]).includes(String(MAU_NO_CLIENT_ID_CODE)),
+        );
+    const expectNoClientIdRejection = (code: number | undefined) => {
+        expect(code).toBe(MAU_NO_CLIENT_ID_CODE);
+        expect(String(hintCalls()[0]?.[0])).toContain(String(code));
+    };
     const connected = (e: Echo<"ably">) =>
         waitForExpect(() =>
             expect(e.connector.ably.connection.state).toBe("connected"),
@@ -215,20 +224,21 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
         }
     });
 
-    test("a custom auth endpoint without a clientId is rejected with 40161 and Echo logs the hint once", async () => {
+    test("a custom auth endpoint without a clientId is rejected with 40169 and Echo logs the hint once", async () => {
         if (skipped()) return;
         echo = connectEchoWithCustomEndpoint();
         const ably = echo.connector.ably;
         await waitForExpect(() => expect(ably.connection.state).toBe("failed"));
-        expect(ably.connection.errorReason?.code).toBe(40161);
+        const code = ably.connection.errorReason?.code;
+        expect(code).toBe(MAU_NO_CLIENT_ID_CODE);
         expect(errorSpy).toHaveBeenCalledTimes(1);
         const message = String(errorSpy.mock.calls[0][0]);
-        expect(message).toContain("40161");
+        expect(message).toContain(String(code));
         expect(message).toContain("laravel-broadcaster v2");
         expect(message).toContain("always issues guest client ids");
     });
 
-    test("a guest gets a guest id and connects without 40161; guest id to user login recovers without error()", async () => {
+    test("a guest gets a guest id and connects without 40169; guest id to user login recovers without error()", async () => {
         if (skipped()) return;
         echo = connectEcho();
         await connected(echo);
@@ -330,7 +340,7 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
         expect(rejections.rejections).toStrictEqual([]);
     });
 
-    test("user switch user1 -> user2 in the page recovers without error() and without 40161", async () => {
+    test("user switch user1 -> user2 in the page recovers without error() and without 40169", async () => {
         if (skipped()) return;
         mockAuthServer.clientId = "user1";
         echo = connectEcho();
@@ -354,7 +364,7 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
         expect(hintCalls()).toHaveLength(0);
     });
 
-    test("custom auth endpoint: user to no-clientId logout gets 40161 and the hint once", async () => {
+    test("custom auth endpoint: user to no-clientId logout gets 40169 and the hint once", async () => {
         if (skipped()) return;
         mockAuthServer.clientId = "user1";
         echo = connectEchoWithCustomEndpoint();
@@ -366,9 +376,9 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
         await waitForExpect(() =>
             expect(newClient.connection.state).toBe("failed"),
         );
-        expect(newClient.connection.errorReason?.code).toBe(40161);
         dumpHintDiagnostics(hintCalls());
         expect(hintCalls()).toHaveLength(1);
+        expectNoClientIdRejection(newClient.connection.errorReason?.code);
         expect(String(hintCalls()[0][0])).toContain("laravel-broadcaster v2");
     });
 
@@ -426,7 +436,7 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
             expect(hintCalls()).toHaveLength(0);
         });
 
-        test("custom auth endpoint: renewal user to no clientId is rejected with 40161 and the hint is logged once", async () => {
+        test("custom auth endpoint: renewal user to no clientId is rejected with 40169 and the hint is logged once", async () => {
             if (skipped()) return;
             mockAuthServer.clientId = "user1";
             echo = connectEchoWithCustomEndpoint();
@@ -442,9 +452,9 @@ describe("MAU account (real MAU-enforced sandbox app)", () => {
                 40000,
                 250,
             );
-            expect(client.connection.errorReason?.code).toBe(40161);
             dumpHintDiagnostics(hintCalls());
             expect(hintCalls()).toHaveLength(1);
+            expectNoClientIdRejection(client.connection.errorReason?.code);
             expect(String(hintCalls()[0][0])).toContain(
                 "laravel-broadcaster v2",
             );

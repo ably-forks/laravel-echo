@@ -28,7 +28,7 @@ export default defineConfig({
                 },
             },
             {
-                // Ably connector: deliberate console hints (MAU 40161/40168/40167, ignored Ably globals, identity switch)
+                // Ably connector: deliberate console hints (MAU 40169/40161/40168/40167, ignored Ably globals, identity switch)
                 files: [
                     "packages/laravel-echo/src/connector/ably-connector.ts",
                     "packages/laravel-echo/src/channel/ably/**",

@@ -8,7 +8,7 @@ import {
 } from "vite-plus/test";
 /**
  * clientId switching without network. authOptionsForToken, the re-armable 40102 handler, the switch window,
- * error de-duplication and an MAU 40161 attach failure (no unhandled rejection).
+ * error de-duplication and an MAU 40169 attach failure (no unhandled rejection).
  */
 import { AblyChannel, AblyPresenceChannel } from "../../src/channel";
 import { AblyAuth } from "../../src/channel/ably/auth";
@@ -167,11 +167,11 @@ describe("one error() call for a state change plus the identical attach() reject
     });
 });
 
-describe("an MAU 40161 attach failure with listen() raises no unhandled rejection", () => {
-    test("a public channel whose attach fails with 40161 (state change and rejection) plus listen()", async () => {
+describe("an MAU 40169 attach failure with listen() raises no unhandled rejection", () => {
+    test("a public channel whose attach fails with 40169 (state change and rejection) plus listen()", async () => {
         const client = makeFakeAblyClient();
         const fake = client.channels.get("public:news");
-        const reason = ablyError("no capability, MAU", 40161);
+        const reason = ablyError("no capability, MAU", 40169);
         fake.attach.mockImplementation(() => Promise.reject(reason));
         const echoChannel = new AblyChannel(
             client,
@@ -197,7 +197,7 @@ const listened = (client: any, name = "public:ch") => {
 };
 
 describe("the identity-switch window", () => {
-    test.each([40161, 80019, 50003])(
+    test.each([40169, 40161, 80019, 50003])(
         "a real failure with %d inside the window is delivered",
         (code) => {
             const client = makeFakeAblyClient("user1");

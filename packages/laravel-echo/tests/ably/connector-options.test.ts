@@ -1,3 +1,4 @@
+/* oxlint-disable no-console -- the tests spy on console.warn/console.error and assert the hints Echo logs */
 import {
     vi,
     describe,
@@ -219,7 +220,7 @@ describe("environment / realtimeHost / restHost are mapped to endpoint", () => {
     });
 });
 
-describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
+describe("MAU hints only for 40169, 40161, 40168 and 40167, once per code", () => {
     const makeClient = () => {
         const connection = new FakeEmitter();
         const fake: any = {
@@ -244,14 +245,18 @@ describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
 
     // the exact texts of MAU_HINTS in src/connector/ably-connector.ts, duplicated on purpose
     const HINT_40161 =
-        "Your Ably account requires an identified client on every connection (MAU billing), but this connection has no clientId. " +
+        "This client has no clientId, and an operation on a channel with the Identified rule enabled was refused. " +
+        "Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.";
+    const HINT_40169 =
+        "Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. " +
         "Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.";
     const HINT_40168 =
-        "Your Ably account is MAU-billed and only accepts the current @ably/pubsub-device (v3) SDK, but an incompatible or older SDK build connected. " +
+        "Your Ably account uses MAU pricing, and this connection came from an Ably SDK version that is not compatible with it. " +
         "Make sure a single, up-to-date @ably/pubsub-device is installed and that no other Ably SDK creates this connection.";
     const HINT_40167 =
-        "A server-side Ably client needs the server claim on its token to connect to a MAU-billed account. This is usually a server-side " +
-        "configuration issue (laravel-broadcaster / token issuing), not a browser issue.";
+        "This connection declared itself as a server-side client, but its token carries no matching client type claim. Only the key holder " +
+        "can make that declaration, so it must be signed into the token: fix token issuing on your server (laravel-broadcaster or your " +
+        "auth endpoint). It is not a browser issue.";
     const message = (code: number, hint: string) =>
         `@ably/laravel-echo: the Ably connection failed (${code}: failure ${code}). ${hint}`;
 
@@ -263,6 +268,14 @@ describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
         expect(logged()).toEqual([message(40161, HINT_40161)]);
     });
 
+    test("40169 logs once, with the exact message and hint", () => {
+        const { fake, connection } = makeClient();
+        new Echo({ broadcaster: "ably", client: fake });
+        fail(connection, 40169);
+        fail(connection, 40169);
+        expect(logged()).toEqual([message(40169, HINT_40169)]);
+    });
+
     test("40168 and 40167 log their exact messages and hints, in order", () => {
         const { fake, connection } = makeClient();
         new Echo({ broadcaster: "ably", client: fake });
@@ -271,6 +284,19 @@ describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
         expect(logged()).toEqual([
             message(40168, HINT_40168),
             message(40167, HINT_40167),
+        ]);
+    });
+
+    test("once per code: 40169 then 40161 logs two hints, in order", () => {
+        const { fake, connection } = makeClient();
+        new Echo({ broadcaster: "ably", client: fake });
+        fail(connection, 40169);
+        fail(connection, 40161);
+        fail(connection, 40169);
+        fail(connection, 40161);
+        expect(logged()).toEqual([
+            message(40169, HINT_40169),
+            message(40161, HINT_40161),
         ]);
     });
 
@@ -305,6 +331,15 @@ describe("MAU hints only for 40161, 40168 and 40167, once per code", () => {
         fail(connection, 40161);
         expect(logged()).toHaveLength(1);
         expect(logged()[0]).toContain("40161");
+    });
+
+    test("regression: an earlier unrelated failure (80019) does not use up the 40169 hint", () => {
+        const { fake, connection } = makeClient();
+        new Echo({ broadcaster: "ably", client: fake });
+        fail(connection, 80019);
+        fail(connection, 40169);
+        expect(logged()).toHaveLength(1);
+        expect(logged()[0]).toContain("40169");
     });
 });
 
