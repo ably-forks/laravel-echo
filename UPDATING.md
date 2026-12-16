@@ -102,6 +102,10 @@ In 1.1.1 and earlier, `socketId()` returned a placeholder without a connection k
 
 During Echo's own reconnect for a client ID change (login, logout, user switch), Ably briefly reports `failed` (40102). Echo reports it as `"reconnecting"`. An Ably listener of your own that listens to every state change (`echo.connector.ably.connection.on(callback)`) and reads `echo.connectionStatus()` synchronously at that moment sees `"failed"`. `onConnectionChange()` callbacks get the right status.
 
+#### Ably's console lines during a login or user switch
+
+During a login or user switch without a page reload, Ably's own logger prints a "Connection state: failed ... mismatched clientId for existing connection (40102)" line, and one more for each attached channel, in the browser console. These lines come from ably-js, not from Echo, and they are expected: Echo reconnects with the new client ID, usually within about 1 to 3 seconds, and calls no `error()` callback for it. To change what Ably logs, pass `logLevel` or `logHandler` in the Echo options; Echo passes them to the Ably client. Lowering `logLevel` hides all of Ably's error logs, not only these.
+
 <a id="pusher-reverb-and-socketio"></a>
 
 ### Pusher, Reverb and Socket.IO
