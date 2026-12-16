@@ -29,7 +29,7 @@ npm install @ably/laravel-echo
 
 ## Setup
 
-Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace it with:
+Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace it with the snippet below and see [Migrating from Pusher or Reverb](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#migrating-from-pusher-or-reverb):
 
 ```js
 import Echo from "@ably/laravel-echo";
@@ -47,6 +47,14 @@ window.Echo = new Echo({
 });
 ```
 
+**Ably endpoint.** Echo connects to Ably's default endpoint. Set `endpoint` only if you use a custom domain, a dedicated cluster or a sandbox (`nonprod:<name>`). Echo reads no environment variable itself; your build passes the value:
+
+```js
+window.Echo = new Echo({ endpoint: import.meta.env.VITE_ABLY_ENDPOINT });
+```
+
+An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme). `environment`, `realtimeHost` and `restHost` still work, but Echo maps them to `endpoint` and logs a warning.
+
 Every option that is not an Echo option is passed to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options), for example:
 
 ```js
@@ -61,7 +69,11 @@ window.Echo = new Echo({
 
 Don't use Ably's own auth options (`authUrl`, `authCallback`, `key`, …): Echo already gets its tokens from your Laravel server. The full list of Echo options is in [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#echo-options-in-200).
 
+Remove Pusher-only options such as `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication`. Echo passes most of them to Ably, which ignores them (Echo drops `host` and `userAuthentication`). The exception is `key`, which Ably parses as an API key and fails with error 40400 (see [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#pusher-only-options)).
+
 Then build your assets, for example with `npm run dev`.
+
+Using a Laravel starter kit with `php artisan install:broadcasting`? Follow the starter-kit steps for [React](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md#laravel-starter-kits-inertia), [Vue](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md#laravel-starter-kits-inertia) or [Svelte](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md#laravel-starter-kits-inertia). Variables that your code reads through `import.meta.env` must start with `VITE_`.
 
 **Login and logout without a page reload.** Echo switches to the new user, or to a guest, without a page reload. Like upstream Echo with Pusher or Reverb, it does nothing on logout: the old user keeps the page's channels until the next token renewal (at most `token_expiry`, 8 hours by default), then Echo reconnects as a guest (same Ably client, fresh connection). With the React, Vue or Svelte hooks, log out by navigating to a page that doesn't mount them, as the starter kits do (they redirect to `/`). Without the hooks, a full page load needs nothing; otherwise call `window.Echo.connect()` after the logout request completes. See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the details and the warning about calling `leaveAllChannels()`, `disconnect()` or `connect()` while hooks are mounted, and [login, user switches, other tabs and your own Ably client](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#login-user-switch-and-logout-in-the-same-page).
 
@@ -120,9 +132,30 @@ laravel-broadcaster 2.x gives every guest a client ID (see [Guest client ids](ht
 
 `socketId()` returns the socket ID that Echo sends to your server as the `X-Socket-Id` header (with axios, jQuery, Vue Resource and Turbo). For Ably it encodes the connection key and the client ID, guests included. It is `undefined` until the connection is up, and no `X-Socket-Id` header is sent before that. `broadcast(...)->toOthers()` still excludes only the sending connection.
 
+## Migrating from Pusher: connection code
+
+`Echo.connector.pusher` does not exist with the Ably connector, so code that calls `Echo.connector.pusher.connection...` throws a `TypeError`:
+
+- `connection.bind("connected" | "state_change", callback)` becomes `window.Echo.onConnectionChange(callback)`, or `window.Echo.connector.ably.connection.on(...)`.
+- `connector.pusher.connection.socket_id` becomes `window.Echo.socketId()`.
+- `channel.subscription` becomes `channel.channel`, the Ably channel.
+- `pusher:subscription_error` becomes the channel's `.error(callback)`.
+
+Pusher's `bind("connected", callback)` fires for one state. `onConnectionChange(callback)` receives every status (`"connected"`, `"connecting"`, `"reconnecting"`, `"disconnected"` and `"failed"`), so check it:
+
+```js
+window.Echo.onConnectionChange((status) => {
+    if (status === "connected") {
+        // ...
+    }
+});
+```
+
+Ably's connection states map to these statuses as described in [Connection status](#connection-status).
+
 ## Authorizing channels with your own request (Sanctum)
 
-Laravel's [Sanctum documentation](https://laravel.com/docs/sanctum#authorizing-private-broadcast-channels) authorizes channels through an API route. With Ably, pass `requestTokenFn` instead of a custom `authorizer`:
+Laravel's [Sanctum documentation](https://laravel.com/docs/sanctum#authorizing-private-broadcast-channels) authorizes channels through an API route. With Ably, pass `requestTokenFn` instead of a custom `authorizer`. Echo passes `authorizer` and `channelAuthorization` to Ably, which ignores them, and drops `userAuthentication`, so a custom `authorizer` has no effect and Echo silently keeps requesting tokens from `authEndpoint`:
 
 ```js
 import axios from "axios";
@@ -159,9 +192,19 @@ console.log(presenceChannel.name); // presence:channel3
 ```
 
 - Use these names to [watch the channels in Ably's dev console](https://ably.com/docs/tools).
-- Use them to leave a channel: `window.Echo.leaveChannel(privateChannel.name)`.
+- Use them to leave a channel: `window.Echo.leaveChannel(privateChannel.name)`. A Pusher-style or bare name such as `leaveChannel("private-channel2")` or `leaveChannel("channel2")` throws `Error leaving private-channel2, name should be prefixed with either "public:", "private:" or "presence:"`. Pass the full name, use `window.Echo.leave("channel2")`, or pass the visibility as below.
 - Or pass the visibility instead (specific to this fork): `window.Echo.leaveChannel("channel2", "private")`.
 - To get the connector's full channel name for a name and a visibility (specific to this fork), use `window.Echo.connectorChannelName("channel2", "private")`. It returns `private:channel2` with the Ably connector, and `private-channel2` with the other connectors (a public channel keeps its bare name there).
+
+The names in `routes/channels.php` do not change; only the names on the wire do. Mobile apps, webhooks and other clients that read the same channels must use `private:channel2`, not `private-channel2`. The laravel-broadcaster README has more on [migrating from Pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters).
+
+## Presence
+
+Presence is per connection, not per user. `here()` runs on every change of the member list, and `joining()` and `leaving()` also fire for your own client and for each of a user's tabs. Compare the member's `id` with your own, and see [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#unchanged-from-11) for a per-user recipe.
+
+## Encrypted private channels
+
+Encrypted private channels are not supported with the Ably broadcaster. `window.Echo.encryptedPrivate("channel2")` throws `Encrypted private channels are not supported with the Ably broadcaster`; use `private()` instead.
 
 ## Whisper acknowledgements
 
