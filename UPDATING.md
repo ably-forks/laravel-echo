@@ -25,7 +25,7 @@ Echo passes the options it doesn't know to Ably, which ignores unknown ones, so 
 - **`Echo.connector.pusher` does not exist.** Use `Echo.connector.ably` for the Ably client, or Echo's own `connectionStatus()`, `onConnectionChange()` and `socketId()`. See [Migrating from Pusher](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#migrating-from-pusher-connection-code) in the README.
 - **Channel names on the wire** use `private:` and `presence:` instead of `private-` and `presence-`. `routes/channels.php` doesn't change. Mobile apps, webhooks and other clients that read the same channels must use the new names (`private:orders.1`).
 - **`leaveChannel()`** needs the connector name: `leaveChannel("private-orders.1")` or a bare name throws. Use `leave("orders.1")` or `leaveChannel("orders.1", "private")`.
-- **Encrypted private channels** (`encryptedPrivate()`) are not supported.
+- **Encrypted private channels** (`encryptedPrivate()`) are not supported and throw. `private()` works but without end-to-end encryption.
 - **Presence** is per connection, see [Unchanged from 1.1](#unchanged-from-11).
 
 <a id="1x--200"></a>

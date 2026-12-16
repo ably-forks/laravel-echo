@@ -53,7 +53,7 @@ window.Echo = new Echo({
 window.Echo = new Echo({ endpoint: import.meta.env.VITE_ABLY_ENDPOINT });
 ```
 
-An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme). `environment`, `realtimeHost` and `restHost` still work, but Echo maps them to `endpoint` and logs a warning.
+Vite only exposes variables that start with `VITE_`. An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme). `environment`, `realtimeHost` and `restHost` still work, but Echo maps them to `endpoint` and logs a warning.
 
 Every option that is not an Echo option is passed to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options), for example:
 
@@ -73,7 +73,7 @@ Remove Pusher-only options such as `key`, `cluster`, `wsHost`, `wsPort`, `wssPor
 
 Then build your assets, for example with `npm run dev`.
 
-Using a Laravel starter kit with `php artisan install:broadcasting`? Follow the starter-kit steps for [React](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md#laravel-starter-kits-inertia), [Vue](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md#laravel-starter-kits-inertia) or [Svelte](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md#laravel-starter-kits-inertia). Variables that your code reads through `import.meta.env` must start with `VITE_`.
+Using a Laravel starter kit with `php artisan install:broadcasting`? Follow the starter-kit steps for [React](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md#laravel-starter-kits-inertia), [Vue](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md#laravel-starter-kits-inertia) or [Svelte](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md#laravel-starter-kits-inertia).
 
 **Login and logout without a page reload.** Echo switches to the new user, or to a guest, without a page reload. Like upstream Echo with Pusher or Reverb, it does nothing on logout: the old user keeps the page's channels until the next token renewal (at most `token_expiry`, 8 hours by default), then Echo reconnects as a guest (same Ably client, fresh connection). With the React, Vue or Svelte hooks, log out by navigating to a page that doesn't mount them, as the starter kits do (they redirect to `/`). Without the hooks, a full page load needs nothing; otherwise call `window.Echo.connect()` after the logout request completes. See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload) for the details and the warning about calling `leaveAllChannels()`, `disconnect()` or `connect()` while hooks are mounted, and [login, user switches, other tabs and your own Ably client](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#login-user-switch-and-logout-in-the-same-page).
 
@@ -151,6 +151,8 @@ window.Echo.onConnectionChange((status) => {
 });
 ```
 
+`onConnectionChange` is not called for the current status when you subscribe, so code that should also run when Echo is already connected can check `window.Echo.connectionStatus()` once.
+
 Ably's connection states map to these statuses as described in [Connection status](#connection-status).
 
 ## Authorizing channels with your own request (Sanctum)
@@ -200,11 +202,11 @@ The names in `routes/channels.php` do not change; only the names on the wire do.
 
 ## Presence
 
-Presence is per connection, not per user. `here()` runs on every change of the member list, and `joining()` and `leaving()` also fire for your own client and for each of a user's tabs. Compare the member's `id` with your own, and see [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#unchanged-from-11) for a per-user recipe.
+Presence is per connection, not per user. `here()` runs on every change of the member list, and `joining()` and `leaving()` also fire for your own client and for each of a user's tabs. Compare the member's `id` with your own, and see [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#unchanged-from-11) for a partial per-user recipe.
 
 ## Encrypted private channels
 
-Encrypted private channels are not supported with the Ably broadcaster. `window.Echo.encryptedPrivate("channel2")` throws `Encrypted private channels are not supported with the Ably broadcaster`; use `private()` instead.
+Encrypted private channels are not supported with the Ably broadcaster: `window.Echo.encryptedPrivate("channel2")` throws `Encrypted private channels are not supported with the Ably broadcaster`. `private()` works, but the messages are not end-to-end encrypted; if you need that, encrypt the payload in your own code.
 
 ## Whisper acknowledgements
 
