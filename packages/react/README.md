@@ -263,7 +263,7 @@ Like upstream, the hooks are not built for server-side rendering. In an Inertia 
 1. Guard `configureEcho` so it runs only in the browser.
 2. Render components that use the hooks after mount, for example inside Inertia's `WhenMounted` (Inertia 3.8 or later, which needs React 19; run `npm install @inertiajs/react@^3.8.0` if your project pins an older version). On React 18, use a mount guard of your own instead.
 
-If an SSR render throws, Inertia falls back to client-side rendering (set `ssr.throw_on_error` in `config/inertia.php` to throw instead). You can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`config/inertia.php`).
+If an SSR render throws, Inertia 3 falls back to client-side rendering (set `ssr.throw_on_error` in `config/inertia.php` to throw instead). With Inertia 3 (`inertiajs/inertia-laravel` 3.x), you can also turn SSR off for some routes (`Inertia::withoutSsr([...])`, or `$withoutSsr` on `HandleInertiaRequests`) or for the whole app (`ssr.enabled` in `config/inertia.php`).
 
 In the app entry (`resources/js/app.tsx`):
 
