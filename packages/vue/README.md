@@ -260,7 +260,9 @@ This applies to the Laravel Vue starter kit (Inertia 3), which server-renders pa
 
 ## Server-side rendering (Nuxt and others)
 
-During server-side rendering (when the app is rendered with Vue's SSR context, as in Nuxt), the composables create no Echo instance and subscribe to nothing: `useConnectionStatus` returns `"disconnected"`, `useSocketId` returns `undefined`, and the channel of `useEcho` and `useChannel` is `null`. In the browser they behave as upstream: they subscribe when the component's setup runs. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server.
+During server-side rendering (when the app is rendered with Vue's SSR context, as in Nuxt), the composables create no Echo instance and subscribe to nothing: `useConnectionStatus` returns `"disconnected"`, `useSocketId` returns `undefined`. In the browser they behave as upstream: they subscribe when the component's setup runs. `configureEcho()` only stores the configuration, so it is safe on the server; don't call `echo()` there yourself, because that opens an Ably connection from the server.
+
+Calling `channel()` during server rendering throws an error that starts with `channel() is not available during server-side rendering`, because Echo only connects in the browser. Call `channel()` in `onMounted` or an event handler, where the component runs in the browser. `listen()`, `stopListening()`, `leave()` and `leaveChannel()` are safe to call on the server, and do nothing there. The examples in Laravel's [broadcasting documentation](https://laravel.com/docs/broadcasting#client-events) that call `channel()` at the top level of `<script setup>` (client events such as `whisper` and `listenForWhisper`, and the `useEchoModel` notification examples) work only on the client. With server-side rendering, move those `channel()` calls into `onMounted` or an event handler, otherwise rendering throws this error.
 
 ## Not included
 
