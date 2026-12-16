@@ -11,11 +11,11 @@ This section covers the browser side of an app that uses Laravel Echo with Pushe
     import Echo from "@ably/laravel-echo";
 
     window.Echo = new Echo({
-        // authEndpoint, auth, csrfToken, bearerToken or namespace, if you set them
+        // authEndpoint, auth, csrfToken, bearerToken, namespace or withoutInterceptors, if you set them
     });
     ```
 
-3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken` and `namespace`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
+3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`, `namespace` and `withoutInterceptors`: Echo uses them (see [Echo options in 2.0.0](#echo-options-in-200)). The first four configure Echo's token request and are ignored if you pass `requestTokenFn` or `client`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
 4. Check the differences below, then build your assets.
 
 ### Pusher-only options

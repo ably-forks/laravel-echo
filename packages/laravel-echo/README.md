@@ -29,7 +29,7 @@ npm install @ably/laravel-echo
 
 ## Setup
 
-Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace its Pusher-only options with the snippet below (keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken` and `namespace` if you set them) and see [Migrating from Pusher or Reverb](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#migrating-from-pusher-or-reverb):
+Create the Echo instance in your application's JavaScript, for example in `resources/js/bootstrap.js` or `resources/js/echo.js`. If that file holds a Pusher or Reverb configuration, replace its Pusher-only options with the snippet below and see [Migrating from Pusher or Reverb](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#migrating-from-pusher-or-reverb). Keep the options `@ably/laravel-echo` uses, if you set them: `authEndpoint`, `auth.headers`, `csrfToken` and `bearerToken` configure Echo's token request to `/broadcasting/auth` (ignored if you pass `requestTokenFn` or `client`); `namespace` sets the event-name prefix (default `App.Events`); `withoutInterceptors` turns off the `X-Socket-Id` header on your requests:
 
 ```js
 import Echo from "@ably/laravel-echo";
