@@ -1,7 +1,7 @@
 import { isNullOrUndefined } from "./utils";
 import type {
-    AblyRealtime,
-    AblyRealtimeChannel,
+    PubSubClient,
+    RealtimeChannel,
     ErrorInfo,
 } from "../../types/ably";
 
@@ -9,7 +9,7 @@ import type {
  * The internal flags Echo keeps on an Ably channel: `authorizing` while the patched _attach waits for the pre-attach
  * authorize, and `cancelAuthorizedAttach` when Echo left the channel meanwhile.
  */
-export type PatchedRealtimeChannel = AblyRealtimeChannel & {
+export type PatchedRealtimeChannel = RealtimeChannel & {
     authorizing?: boolean;
     cancelAuthorizedAttach?: boolean;
 };
@@ -66,7 +66,7 @@ const PROBE_CHANNEL = "dummy";
  * private and presence channels.
  */
 export const beforeChannelAttach = (
-    ablyClient: AblyRealtime,
+    ablyClient: PubSubClient,
     authorize: ChannelAuthorizer,
 ) => {
     const probeExisted = !!ablyClient.channels.all?.[PROBE_CHANNEL];

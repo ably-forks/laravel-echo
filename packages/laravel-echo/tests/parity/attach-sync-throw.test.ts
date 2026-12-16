@@ -6,7 +6,7 @@ import { test, expect } from "vite-plus/test";
  * Own file: attach.ts patches the RealtimeChannel prototype once per module instance.
  */
 import { beforeChannelAttach } from "../../src/channel/ably/attach";
-import type { AblyRealtime } from "../../src/types/ably";
+import type { PubSubClient } from "../../src/types/ably";
 
 class FakeRealtimeChannel {
     name: string;
@@ -32,7 +32,7 @@ class FakeRealtimeChannel {
 
 test("a synchronous throw from the internal attach rejects attach() and resets `authorizing`", async () => {
     const ch: any = new FakeRealtimeChannel("public:x");
-    const client = { channels: { get: () => ch } } as unknown as AblyRealtime; // a fake client: the patch reads only channels
+    const client = { channels: { get: () => ch } } as unknown as PubSubClient; // a fake client: the patch reads only channels
     ch.client = client; // the patched _attach looks the authorizer up per client
     beforeChannelAttach(client, (_c, done) => done(null));
     let outcome = "pending";
@@ -54,7 +54,7 @@ test("the same throw after an asynchronous authorization settles the initiator a
         const ch: any = new FakeRealtimeChannel("private:async");
         const client = {
             channels: { get: () => ch },
-        } as unknown as AblyRealtime; // a fake client: the patch reads only channels
+        } as unknown as PubSubClient; // a fake client: the patch reads only channels
         ch.client = client;
         beforeChannelAttach(client, (_c, done) =>
             setTimeout(() => done(null), 10),

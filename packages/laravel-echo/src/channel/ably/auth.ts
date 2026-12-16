@@ -24,7 +24,7 @@ import type {
 } from "../../connector/ably-connector";
 import { AblyPresenceChannel } from "../ably-presence-channel";
 import type {
-    AblyRealtime,
+    PubSubClient,
     AuthOptions,
     ChannelStateChange,
     ClientOptions,
@@ -34,10 +34,10 @@ import type {
 } from "../../types/ably";
 
 /** The internals of ably's client that AblyAuth uses; none of them is in ably's public types. */
-type InternalAblyClient = AblyRealtime & {
+type InternalAblyClient = PubSubClient & {
     getTimestamp(queryTime?: boolean): Promise<number>;
     getTimestampUsingOffset(): number;
-    auth: AblyRealtime["auth"] & {
+    auth: PubSubClient["auth"] & {
         tokenDetails?: TokenDetails;
         authorize(
             tokenParams: null,
@@ -146,7 +146,7 @@ export class AblyAuth {
     };
 
     /** The connection was closed (or is closing) by the app: nothing Echo scheduled earlier may open it again. */
-    isClosedOrClosing = (client: AblyRealtime | undefined) =>
+    isClosedOrClosing = (client: PubSubClient | undefined) =>
         ["closing", "closed"].includes(client?.connection?.state ?? "");
 
     requestToken = async (
@@ -323,7 +323,7 @@ export class AblyAuth {
      * is reported through `onAbandon` too (ably-js would only log it).
      */
     whenConnectedOrSettled = (
-        client: AblyRealtime | undefined,
+        client: PubSubClient | undefined,
         onAbandon: (error: ErrorInfo | Error) => void,
         proceed: () => void,
     ) => {
