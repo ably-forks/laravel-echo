@@ -1,9 +1,8 @@
 /// <reference types="node" />
 /**
- * The server-render signal in the built package (fork): run after `pnpm run build`. The runes skip
- * subscribing only without `window` and without a Svelte effect context (svelte/server's render()); a browser
- * never probes, and a client runtime without `window` subscribes as upstream. Checked against dist/index.js (with
- * the real core and the Svelte client runtime it imports) and against the IIFE.
+ * The effect context in the built package: run after `pnpm run build`. A client runtime without `window`
+ * subscribes as upstream, and a rune called outside any effect throws `effect_orphan`, as upstream. Checked against
+ * dist/index.js (with the real core and the Svelte client runtime it imports) and against the IIFE.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,7 +24,7 @@ const loadEsm = async (): Promise<Built> => {
     )) as Built;
 };
 
-describe("built ESM: server-render signal", () => {
+describe("built ESM: effect context", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
     });
@@ -54,20 +53,7 @@ describe("built ESM: server-render signal", () => {
         cleanup();
     });
 
-    it("skips a call outside any effect without window, as during server rendering", async () => {
-        const built = await loadEsm();
-
-        built.configureEcho({ broadcaster: "null" });
-
-        // the minified build still recognises the client runtime's effect_orphan error
-        expect(
-            built.useEcho("orders", ".OrderShipped", () => {}).channel(),
-        ).toBeNull();
-        expect(built.useConnectionStatus()()).toBe("disconnected");
-        expect(built.useSocketId()()).toBeUndefined();
-    });
-
-    it("never probes in a browser: outside any effect it throws effect_orphan, as upstream", async () => {
+    it("throws effect_orphan outside any effect, as upstream", async () => {
         vi.stubGlobal("window", {});
 
         const built = await loadEsm();
@@ -78,10 +64,10 @@ describe("built ESM: server-render signal", () => {
     });
 });
 
-describe("IIFE: server-render signal", () => {
+describe("IIFE: effect context", () => {
     const requireFromPackage = createRequire(join(packageDir, "package.json"));
 
-    const load = (withWindow: boolean) => {
+    const load = () => {
         const noop = () => undefined;
         const sandbox: Record<string, unknown> = {
             console: { log: noop, warn: noop, error: noop, info: noop },
@@ -123,30 +109,11 @@ describe("IIFE: server-render signal", () => {
             ctx,
         );
 
-        if (!withWindow) {
-            vm.runInContext("delete globalThis.window", ctx);
-        }
-
         return ctx;
     };
 
-    it("skips a call outside any effect without window (the bundled runtime's effect_orphan is recognised)", () => {
-        const ctx = load(false);
-
-        expect(vm.runInContext("typeof window", ctx)).toBe("undefined");
-        expect(vm.runInContext("EchoSvelte.useConnectionStatus()()", ctx)).toBe(
-            "disconnected",
-        );
-        expect(
-            vm.runInContext(
-                `EchoSvelte.useEcho("orders", ".E", () => {}).channel()`,
-                ctx,
-            ),
-        ).toBeNull();
-    });
-
-    it("never probes with window: outside any effect it throws effect_orphan, as upstream", () => {
-        const ctx = load(true);
+    it("throws effect_orphan outside any effect, as upstream", () => {
+        const ctx = load();
 
         expect(() =>
             vm.runInContext("EchoSvelte.useConnectionStatus()", ctx),

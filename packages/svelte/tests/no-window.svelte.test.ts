@@ -146,15 +146,4 @@ describe("client runtime without window", () => {
             }),
         ).toThrow("Echo has not been configured");
     });
-
-    it("skips a rune called outside any effect, as it cannot tell it from a server render (documented limit)", async () => {
-        const module = await import("../src");
-
-        module.configureEcho({});
-
-        const hook = module.useEcho("orders", ".OrderShipped", () => {});
-
-        expect(hook.channel()).toBeNull();
-        expect(echoInstances).toHaveLength(0);
-    });
 });
