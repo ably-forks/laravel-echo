@@ -1,6 +1,6 @@
 /**
  * MAU (monthly active users) behaviour of Echo, against a real MAU-enforced sandbox app (`setup({ mau: true })`): the
- * server requires an identified client, so a connection with a null or '*' clientId is refused with 40161.
+ * server requires an identified client, so a connection with a null or '*' clientId is refused with 40169.
  *
  * Skip behaviour: the other sandbox suites have no skip mechanism (an unreachable sandbox fails their beforeAll).
  * Locally, beforeAll remembers the reason and each test returns early with a console.warn instead; in CI
@@ -101,7 +101,7 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
             requestTokenFn: mockAuthServer.getSignedToken,
             echoMessages: true,
         });
-    const hintCalls = () => errorSpy.mock.calls.filter((call) => String(call[0]).includes('40161'));
+    const hintCalls = () => errorSpy.mock.calls.filter((call) => /\b40169\b/.test(String(call[0])));
     const connected = (e: Echo) => waitForExpect(() => expect(e.connector.ably.connection.state).toBe('connected'));
 
     beforeAll(async () => {
@@ -156,15 +156,15 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
         }
     });
 
-    test('a null guest is rejected with 40161 and Echo logs the hint once', async () => {
+    test('a null guest is rejected with 40169 and Echo logs the hint once', async () => {
         if (skipped()) return;
         echo = connectEcho();
         const ably = echo.connector.ably;
         await waitForExpect(() => expect(ably.connection.state).toBe('failed'));
-        expect(ably.connection.errorReason?.code).toBe(40161);
+        expect(ably.connection.errorReason?.code).toBe(40169);
         expect(errorSpy).toHaveBeenCalledTimes(1);
         const message = String(errorSpy.mock.calls[0][0]);
-        expect(message).toContain('40161');
+        expect(message).toContain('40169');
         expect(message).toContain('ABLY_MAU_ACCOUNT=true');
     });
 
@@ -245,7 +245,7 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
         expect(rejections.rejections).toStrictEqual([]);
     });
 
-    test('user to null logout without guest ids gets 40161 (MAU needs ABLY_MAU_ACCOUNT=true)', async () => {
+    test('user to null logout without guest ids gets 40169 (MAU needs ABLY_MAU_ACCOUNT=true)', async () => {
         if (skipped()) return;
         mockAuthServer.clientId = 'user1';
         echo = connectEcho();
@@ -255,7 +255,7 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
         echo.connect();
         const newClient = echo.connector.ably;
         await waitForExpect(() => expect(newClient.connection.state).toBe('failed'));
-        expect(newClient.connection.errorReason?.code).toBe(40161);
+        expect(newClient.connection.errorReason?.code).toBe(40169);
         dumpHintDiagnostics(hintCalls());
         expect(hintCalls()).toHaveLength(1);
         expect(String(hintCalls()[0][0])).toContain('ABLY_MAU_ACCOUNT=true');
@@ -302,7 +302,7 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
             expect(hintCalls()).toHaveLength(0);
         });
 
-        test('renewal user to null without guest ids is rejected with 40161 and the hint is logged once', async () => {
+        test('renewal user to null without guest ids is rejected with 40169 and the hint is logged once', async () => {
             if (skipped()) return;
             mockAuthServer.clientId = 'user1';
             echo = connectEcho();
@@ -312,7 +312,7 @@ describe('MAU account (real MAU-enforced sandbox app)', () => {
 
             mockAuthServer.clientId = null; // guestClientId stays false: MAU rejects the anonymous reconnect
             await waitForExpect(() => expect(client.connection.state).toBe('failed'), 40000, 250);
-            expect(client.connection.errorReason?.code).toBe(40161);
+            expect(client.connection.errorReason?.code).toBe(40169);
             dumpHintDiagnostics(hintCalls());
             expect(hintCalls()).toHaveLength(1);
             expect(String(hintCalls()[0][0])).toContain('ABLY_MAU_ACCOUNT=true');
