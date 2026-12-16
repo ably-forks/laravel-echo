@@ -53,7 +53,7 @@ window.Echo = new Echo({
 window.Echo = new Echo({ endpoint: import.meta.env.VITE_ABLY_ENDPOINT });
 ```
 
-Vite only exposes variables that start with `VITE_`. An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme). `environment`, `realtimeHost` and `restHost` still work, but Echo maps them to `endpoint` and logs a warning.
+Vite only exposes variables that start with `VITE_`. An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme).
 
 Every option that is not an Echo option is passed to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options), for example:
 
@@ -157,7 +157,7 @@ Ably's connection states map to these statuses as described in [Connection statu
 
 ## Authorizing channels with your own request (Sanctum)
 
-Laravel's [Sanctum documentation](https://laravel.com/docs/sanctum#authorizing-private-broadcast-channels) authorizes channels through an API route. With Ably, pass `requestTokenFn` instead of a custom `authorizer`. Echo passes `authorizer` and `channelAuthorization` to Ably, which ignores them, and drops `userAuthentication`, so a custom `authorizer` has no effect and Echo silently keeps requesting tokens from `authEndpoint`:
+Laravel's [Sanctum documentation](https://laravel.com/docs/sanctum#authorizing-private-broadcast-channels) authorizes channels through an API route. With Ably, pass `requestTokenFn` instead of a custom `authorizer`.
 
 ```js
 import axios from "axios";
@@ -199,10 +199,6 @@ console.log(presenceChannel.name); // presence:channel3
 - To get the connector's full channel name for a name and a visibility (specific to this fork), use `window.Echo.connectorChannelName("channel2", "private")`. It returns `private:channel2` with the Ably connector, and `private-channel2` with the other connectors (a public channel keeps its bare name there).
 
 The names in `routes/channels.php` do not change; only the names on the wire do. Mobile apps, webhooks and other clients that read the same channels must use `private:channel2`, not `private-channel2`. The laravel-broadcaster README has more on [migrating from Pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters).
-
-## Presence
-
-Presence is per connection, not per user. `here()` runs on every change of the member list, and `joining()` and `leaving()` also fire for your own client and for each of a user's tabs. Compare the member's `id` with your own, and see [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#unchanged-from-11) for a partial per-user recipe.
 
 ## Encrypted private channels
 

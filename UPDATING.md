@@ -4,7 +4,7 @@
 
 This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) in the laravel-broadcaster README and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
 
-1. Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`. If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`.
+1. Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`. If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`, change the imports in your code to match, and replace the Pusher or Reverb options in `configureEcho({...})` with `configureEcho({})`.
 2. Swap the Echo setup for `new Echo({})`:
 
     ```js
@@ -13,7 +13,7 @@ This section covers the browser side of an app that uses Laravel Echo with Pushe
     window.Echo = new Echo({});
     ```
 
-3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken` and `bearerToken`.
+3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken` and `namespace`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
 4. Check the differences below, then build your assets.
 
 ### Pusher-only options
@@ -84,7 +84,7 @@ Echo's own options with the `ably` broadcaster. Every other option is passed to 
 | `client` | `PubSubClient` | none | Your own Ably client, used as is: Echo does not switch its identity. |
 | `token` | `string` | none | An initial token (JWT), used before the first token request. Every new client created by `echo.connect()` gets it again: after a login or logout, pass a fresh token or omit it. Don't call `echo.connect()` while hooks are mounted. |
 | `autoConnect` | `boolean` | `true` | An Ably client option. With `false`, the connection waits for `echo.connector.ably.connect()`, and `connectionStatus()` is `"disconnected"` until then. |
-| `endpoint` | `string` | not set (Ably's default) | Ably's endpoint, for a custom domain, a dedicated cluster or a sandbox. Undefined or empty keeps the default. `environment`, `realtimeHost` and `restHost` are mapped to it, with a warning. |
+| `endpoint` | `string` | not set (Ably's default) | Ably's endpoint, for a custom domain, a dedicated cluster or a sandbox. Undefined or empty keeps the default. |
 | `httpRequestTimeout` | `number` (ms) | `10000` | Also applies to the request to `authEndpoint`. |
 | `withoutInterceptors` | `boolean` | `false` | Set `true` to skip the `X-Socket-Id` request interceptors. |
 
