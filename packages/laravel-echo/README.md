@@ -99,6 +99,8 @@ The Ably connector maps Ably's [connection states](https://ably.com/docs/connect
 
 When the user changes (login, logout, user switch), Ably briefly reports `failed` (40102) while Echo reconnects with the new client ID. Echo reports that as `"reconnecting"` (or `"connecting"` before the first connection), for at most 1 s if the connection stays `failed`.
 
+Ably's own logger also prints this 40102 (and one line per attached channel) to the browser console. Those lines come from ably-js and are expected; to change them, pass `logLevel` or `logHandler` in the Echo options (lowering `logLevel` hides all of Ably's error logs, not only these). See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#ablys-console-lines-during-a-login-or-user-switch).
+
 To be told about changes, use `onConnectionChange()`. It returns a function that unsubscribes. The callback is not called when you subscribe, only when the status (or, with Ably, the socket ID) changes:
 
 ```js
