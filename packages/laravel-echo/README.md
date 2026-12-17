@@ -57,6 +57,23 @@ window.Echo = new Echo({
 });
 ```
 
+<a id="api-token-authentication"></a>
+
+For an API or token setup, such as a Sanctum API token, point `authEndpoint` at your API route and send the token in `auth.headers`. With the standard session cookie you need neither:
+
+```js
+window.Echo = new Echo({
+    authEndpoint: "/api/broadcasting/auth",
+    auth: {
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    },
+});
+```
+
+`bearerToken` is the shorter form of the same header: `new Echo({ authEndpoint: "/api/broadcasting/auth", bearerToken: token })`. Both go with Echo's token request to your auth endpoint. If you need full control of that request, pass `requestTokenFn` instead: see [Authorizing channels with your own request (Sanctum)](#authorizing-channels-with-your-own-request-sanctum).
+
 In Laravel 11 and later, `withRouting(channels: ...)` in `bootstrap/app.php` registers `/broadcasting/auth` (`php artisan install:broadcasting` adds it). In Laravel 13 the route needs no CSRF token: `BroadcastManager` removes the `PreventRequestForgery` middleware from it. Echo still sends an `X-CSRF-TOKEN` header when it finds a token (`window.Laravel.csrfToken`, the `csrfToken` option or the `csrf-token` meta tag). A custom auth route that runs CSRF middleware returns 419 when that token is outdated: see [Troubleshooting](#the-connection-token-request-gets-a-403).
 
 **Ably endpoint.** Echo connects to Ably's default endpoint. Set `endpoint` only if you use a custom domain, a dedicated cluster or a sandbox (`nonprod:<name>`). Echo reads no environment variable itself; your build passes the value:

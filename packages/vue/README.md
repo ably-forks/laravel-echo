@@ -26,6 +26,8 @@ configureEcho({});
 
 Without a `broadcaster`, the package uses `@ably/laravel-echo`'s native Ably connector, which gets its tokens from `/broadcasting/auth`. You can pass any [`@ably/laravel-echo` option](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#echo-options-in-200), such as `authEndpoint` or an Ably client option. `configureEcho({ broadcaster: "ably" })` works the same.
 
+To send a Sanctum API token or other headers with the token request, see [API token authentication](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#api-token-authentication) in the core README.
+
 ## Composables
 
 | Composable                                                                                     | Use it to                                                         |
