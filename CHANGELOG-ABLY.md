@@ -1,5 +1,20 @@
 # Changelog
 
+## [v1.1.3](https://github.com/ably-forks/laravel-echo/tree/ably-echo-1.1.3)
+
+[Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.2...ably-echo-1.1.3)
+
+Echo 1.1.3 is a bug-fix release. The Echo API and its options are unchanged, and there is nothing you need to change in your app.
+
+### Fixed
+
+- Echo now logs its console hint when Ably rejects a MAU-billed connection that has no client ID. Ably now answers that case with error 40169, and Echo 1.1.2 only knew the older code 40161, so it logged no hint. The hint says to set `ABLY_MAU_ACCOUNT=true` in laravel-broadcaster (1.1.x) so guests receive a client ID, or to connect Echo only for signed-in users. The hints for 40161 (a channel with the "Identified" rule refused a client without a client ID), 40168 (an Ably SDK version that is not compatible with MAU pricing) and 40167 (a server-side client declaration that is not signed into the token) now describe each code by its current meaning. Echo logs each hint once, and only when the connection itself fails. [#114](https://github.com/ably-forks/laravel-echo/pull/114), [#116](https://github.com/ably-forks/laravel-echo/issues/116)
+- During a login or user switch without a page reload, a presence channel's `error()` callback no longer receives the 40102 ("mismatched clientId for existing connection") that Echo's identity switch handles. Its constructor and `here()` both attach the channel, and Echo hid only the first of the two identical rejections. [#118](https://github.com/ably-forks/laravel-echo/pull/118)
+
+### Documentation
+
+- UPDATING.md now names error 40169 for guests on MAU-billed accounts and gives the logout guidance in full: call `Echo.connect()` (then subscribe to your channels again) or `Echo.disconnect()` as part of logout. The README names 40169 too. [#69](https://github.com/ably-forks/laravel-echo/pull/69)
+
 ## [v1.1.2](https://github.com/ably-forks/laravel-echo/tree/ably-echo-1.1.2)
 
 [Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.1...ably-echo-1.1.2)
