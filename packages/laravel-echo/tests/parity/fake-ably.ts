@@ -1,3 +1,5 @@
+import { vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 /**
  * A minimal fake of the ably RealtimeChannel / RealtimePresence surface that Echo uses (the same in ably 2.30
  * and @ably/pubsub-device 3.0.0, so these tests run unchanged on master and on the pubsub-device branch).
@@ -22,11 +24,13 @@ export class FakeEmitter {
         }
         const [event, listener] = args;
         const names = Array.isArray(event) ? event : [event];
-        names.forEach((n) => (this.events[n] = this.events[n] || []).push(listener));
+        names.forEach((n) =>
+            (this.events[n] = this.events[n] || []).push(listener),
+        );
     }
 
     once(event: string, listener: Function) {
-        const wrapper = (...a) => {
+        const wrapper = (...a: any[]) => {
             this.off(event, wrapper);
             listener(...a);
         };
@@ -39,14 +43,22 @@ export class FakeEmitter {
             this.events = {};
             return;
         }
-        if (args.length === 1 && typeof args[0] === 'function') {
+        if (args.length === 1 && typeof args[0] === "function") {
             this.any = this.any.filter((l) => l !== args[0]);
-            Object.keys(this.events).forEach((k) => (this.events[k] = this.events[k].filter((l) => l !== args[0])));
+            Object.keys(this.events).forEach(
+                (k) =>
+                    (this.events[k] = this.events[k].filter(
+                        (l) => l !== args[0],
+                    )),
+            );
             return;
         }
         const [event, listener] = args;
         if (!listener) delete this.events[event];
-        else this.events[event] = (this.events[event] || []).filter((l) => l !== listener);
+        else
+            this.events[event] = (this.events[event] || []).filter(
+                (l) => l !== listener,
+            );
     }
 
     emit(event: string, ...args: any[]) {
@@ -68,29 +80,29 @@ export const makeFakeChannel = (name: string) => {
     const presenceEmitter = new FakeEmitter();
     const channel: any = {
         name,
-        state: 'initialized',
+        state: "initialized",
         stateEmitter,
         messages,
-        on: (...a) => stateEmitter.on(...a),
-        once: (...a) => (stateEmitter as any).once(...a),
-        off: (...a) => stateEmitter.off(...a),
-        attach: jest.fn(() => Promise.resolve(null)),
-        detach: jest.fn(() => Promise.resolve()),
-        publish: jest.fn(() => Promise.resolve()),
-        unsubscribe: jest.fn((...a) => messages.off(...a)),
-        subscribe: jest.fn((...args: any[]) => {
+        on: (...a: any[]) => stateEmitter.on(...a),
+        once: (...a: any[]) => (stateEmitter as any).once(...a),
+        off: (...a: any[]) => stateEmitter.off(...a),
+        attach: vi.fn(() => Promise.resolve(null)),
+        detach: vi.fn(() => Promise.resolve()),
+        publish: vi.fn(() => Promise.resolve()),
+        unsubscribe: vi.fn((...a) => messages.off(...a)),
+        subscribe: vi.fn((...args: any[]) => {
             if (args.length === 1) messages.on(args[0]);
             else messages.on(args[0], args[1]);
             return channel.attach(); // attachOnSubscribe (default true)
         }),
         presence: {
             emitter: presenceEmitter,
-            enter: jest.fn(() => Promise.resolve()),
-            leave: jest.fn(() => Promise.resolve()),
-            update: jest.fn(() => Promise.resolve()),
-            get: jest.fn(() => Promise.resolve([])),
-            unsubscribe: jest.fn(),
-            subscribe: jest.fn((...args: any[]) => {
+            enter: vi.fn(() => Promise.resolve()),
+            leave: vi.fn(() => Promise.resolve()),
+            update: vi.fn(() => Promise.resolve()),
+            get: vi.fn(() => Promise.resolve([])),
+            unsubscribe: vi.fn(),
+            subscribe: vi.fn((...args: any[]) => {
                 if (args.length === 1) presenceEmitter.on(args[0]);
                 else presenceEmitter.on(args[0], args[1]);
                 return channel.attach();
@@ -100,7 +112,12 @@ export const makeFakeChannel = (name: string) => {
         transition(current: string, reason?: any) {
             const previous = channel.state;
             channel.state = current;
-            stateEmitter.emit(current, { previous, current, reason, resumed: false });
+            stateEmitter.emit(current, {
+                previous,
+                current,
+                reason,
+                resumed: false,
+            });
         },
     };
     return channel;
@@ -110,7 +127,8 @@ export const makeFakeAbly = () => {
     const channels: Record<string, any> = {};
     return {
         channels: {
-            get: (name: string) => (channels[name] = channels[name] || makeFakeChannel(name)),
+            get: (name: string) =>
+                (channels[name] = channels[name] || makeFakeChannel(name)),
             all: channels,
         },
     };
@@ -119,20 +137,23 @@ export const makeFakeAbly = () => {
 /** A stub AblyAuth with just what private/presence channel constructors use. */
 export const stubAuth: any = { onChannelFailed: () => () => undefined };
 
-export const ECHO_OPTIONS = { namespace: 'App.Events' };
+export const ECHO_OPTIONS = { namespace: "App.Events" };
 
 /** Collects unhandled promise rejections raised while a test runs. */
 export const trackUnhandledRejections = () => {
     const rejections: any[] = [];
     const handler = (reason: any) => rejections.push(reason);
-    process.on('unhandledRejection', handler);
-    return { rejections, stop: () => process.off('unhandledRejection', handler) };
+    process.on("unhandledRejection", handler);
+    return {
+        rejections,
+        stop: () => process.off("unhandledRejection", handler),
+    };
 };
 
 /** Let pending promise chains settle and Node emit `unhandledRejection` for them. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-export const ablyError = (message = 'ably failure', code = 40160) => {
+export const ablyError = (message = "ably failure", code = 40160) => {
     const e: any = new Error(message);
     e.code = code;
     e.statusCode = 401;
@@ -140,30 +161,57 @@ export const ablyError = (message = 'ably failure', code = 40160) => {
 };
 
 const b64u = (o: any) =>
-    Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    Buffer.from(JSON.stringify(o))
+        .toString("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
 
-export const makeJwt = (capability: Record<string, string[]> = { 'private:*': ['*'] }, clientId = 'user1') => {
+export const makeJwt = (
+    capability: Record<string, string[]> = { "private:*": ["*"] },
+    clientId = "user1",
+) => {
     const now = Math.floor(Date.now() / 1000);
     return (
-        b64u({ alg: 'HS256', typ: 'JWT', kid: 'a.b' }) +
-        '.' +
-        b64u({ iat: now, exp: now + 3600, 'x-ably-clientId': clientId, 'x-ably-capability': JSON.stringify(capability) }) +
-        '.sig'
+        b64u({ alg: "HS256", typ: "JWT", kid: "a.b" }) +
+        "." +
+        b64u({
+            iat: now,
+            exp: now + 3600,
+            "x-ably-clientId": clientId,
+            "x-ably-capability": JSON.stringify(capability),
+        }) +
+        ".sig"
     );
 };
 
 /**
  * A fake ably client that also has a connection emitter (with `connect`) and an `auth` (clientId, authorize), for
- * the identity-switch tests. `makeFakeAbly` itself is unchanged.
+ * the identity-switch and connection-status tests. `makeFakeAbly` itself is unchanged.
+ *
+ * The connection starts `initialized`, with no `key` or `id` (set them as a test needs). `connection.transition()`
+ * sets `state` and then emits `(current, { previous, current, reason })`, as ably does. `client.connect()` moves
+ * to `connecting` synchronously, so a `connecting` emitted from inside a `failed` listener is nested, as with
+ * ably-js.
  */
 export const makeFakeAblyClient = (clientId?: string | null) => {
     const connection: any = new FakeEmitter();
+    connection.state = "initialized";
+    connection.key = undefined;
+    connection.id = undefined;
+    connection.transition = (current: string, reason?: any) => {
+        const previous = connection.state;
+        connection.state = current;
+        connection.emit(current, { previous, current, reason });
+    };
     const client: any = makeFakeAbly();
-    client.connect = jest.fn(); // Echo's onClientIdChanged calls client.connect()
+    client.options = {};
+    // Echo's onClientIdChanged calls client.connect()
+    client.connect = vi.fn(() => connection.transition("connecting"));
     client.connection = connection;
     client.auth = {
         clientId,
-        authorize: jest.fn(() => Promise.resolve({})) as jest.Mock<Promise<any>, any[]>,
+        authorize: vi.fn(() => Promise.resolve({})) as Mock<() => Promise<any>>,
     };
     return client;
 };

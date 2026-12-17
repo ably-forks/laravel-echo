@@ -1,0 +1,12 @@
+import type * as ably from "@ably/pubsub-device";
+export type RealtimeChannel = ably.RealtimeChannel;
+export type ChannelStateChange = ably.ChannelStateChange;
+export type AuthOptions = ably.AuthOptions;
+export type ClientOptions = ably.ClientOptions;
+export type TokenDetails = ably.TokenDetails;
+export type PubSubClient = ably.PubSubClient;
+export type ConnectionState = ably.ConnectionState;
+export type ConnectionStateChange = ably.ConnectionStateChange;
+export type ErrorInfo = ably.ErrorInfo;
+export type InboundMessage = ably.InboundMessage;
+export type PresenceMessage = ably.PresenceMessage;

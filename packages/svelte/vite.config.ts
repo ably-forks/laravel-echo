@@ -2,15 +2,16 @@ import { resolve } from "path";
 import { compileModule } from "svelte/compiler";
 import {
     defineConfig,
-    PluginOption,
+    type PluginOption,
     transformWithOxc,
-    UserConfig,
+    type UserConfig,
 } from "vite-plus";
 
 const srcDir = resolve(import.meta.dirname, "src");
 const testsDir = resolve(import.meta.dirname, "tests");
 
-const svelteRunesTsPlugin = (): PluginOption => ({
+// exported for tests/runes-plugin.test.ts (fork)
+export const svelteRunesTsPlugin = (): PluginOption => ({
     name: "svelte-runes-ts",
     enforce: "pre",
     async transform(code, id) {
@@ -45,8 +46,12 @@ const svelteRunesTsPlugin = (): PluginOption => ({
                 code: result.js.code,
                 map: result.js.map,
             };
-        } catch (_err) {
-            return null;
+        } catch (err) {
+            // fork: a module whose runes fail to compile must fail the build, not ship uncompiled `$state()`
+            // calls; files without runes never get here (see the check above)
+            throw new Error(
+                `[svelte runes] failed to compile ${id}: ${err instanceof Error ? err.message : String(err)}`,
+            );
         }
     },
 });
@@ -71,16 +76,35 @@ const guardedEnvVariables = (names: string[]): Record<string, string> =>
               ]),
     );
 
+/*
+ * fork: @ably/laravel-echo is a peer dependency and @ably/pubsub-device comes with it, so no build
+ * (ESM, CJS or IIFE) bundles either of them. The IIFE reads the core IIFE's global `Echo`.
+ */
+const isAblyExternal = (id: string): boolean =>
+    ["@ably/laravel-echo", "@ably/pubsub-device"].some(
+        (pkg) => id === pkg || id.startsWith(`${pkg}/`),
+    );
+
+const globals = (id: string): string => {
+    if (id.startsWith("@ably/laravel-echo")) {
+        return "Echo";
+    }
+
+    if (id.startsWith("@ably/pubsub-device")) {
+        return "AblyPubSub";
+    }
+
+    return "Svelte";
+};
+
 const config: UserConfig = (() => {
     const common: Partial<UserConfig["build"]> = {
         rollupOptions: {
             external: (id) =>
                 id === "svelte" ||
                 id.startsWith("svelte/") ||
-                id === "pusher-js",
-            output: {
-                globals: (id) => (id === "pusher-js" ? "Pusher" : "Svelte"),
-            },
+                isAblyExternal(id),
+            output: { globals },
         },
         outDir: resolve(import.meta.dirname, "dist"),
         sourcemap: true,
@@ -90,6 +114,8 @@ const config: UserConfig = (() => {
 
     if (process.env.FORMAT === "iife") {
         return {
+            // fork: the IIFE compiles the runes too, as the ESM/CJS build does
+            plugins: [svelteRunesTsPlugin()],
             build: {
                 lib: {
                     entry: resolve(import.meta.dirname, "src/index.iife.ts"),
@@ -99,6 +125,12 @@ const config: UserConfig = (() => {
                 },
                 emptyOutDir: false,
                 ...common,
+                rollupOptions: {
+                    ...common.rollupOptions,
+                    // fork: compiled runes import svelte/internal/*, which the page's global `Svelte`
+                    // does not expose, so the IIFE bundles those internals and keeps only `svelte` external
+                    external: (id) => id === "svelte" || isAblyExternal(id),
+                },
             },
         };
     }
@@ -106,7 +138,7 @@ const config: UserConfig = (() => {
     return {
         plugins: [svelteRunesTsPlugin()],
         define: guardedEnvVariables([
-            "VITE_ABLY_PUBLIC_KEY",
+            "VITE_MERCURE_HUB_URL",
             "VITE_PUSHER_APP_CLUSTER",
             "VITE_PUSHER_APP_KEY",
             "VITE_PUSHER_HOST",
@@ -122,7 +154,8 @@ const config: UserConfig = (() => {
                 entry: resolve(import.meta.dirname, "src/index.ts"),
                 formats: ["es", "cjs"],
                 fileName: (format, entryName) => {
-                    return `${entryName}.${format === "es" ? "js" : "common.js"}`;
+                    // fork: .cjs, because "type": "module" makes Node load a .js file as ESM, which breaks require()
+                    return `${entryName}.${format === "es" ? "js" : "common.cjs"}`;
                 },
             },
             emptyOutDir: true,
@@ -130,7 +163,26 @@ const config: UserConfig = (() => {
         },
         test: {
             globals: true,
-            environment: "jsdom",
+            projects: [
+                {
+                    extends: true,
+                    test: {
+                        name: "unit",
+                        environment: "jsdom",
+                        include: ["tests/**/*.test.ts"],
+                        exclude: ["tests/bundles/**"],
+                    },
+                },
+                {
+                    // fork: smoke tests of dist/ (ESM, .cjs and IIFE); run after the build
+                    extends: true,
+                    test: {
+                        name: "bundles",
+                        environment: "node",
+                        include: ["tests/bundles/**/*.test.ts"],
+                    },
+                },
+            ],
         },
     };
 })();
