@@ -7,8 +7,8 @@ body:
   - type: input
     attributes:
       label: Echo Version
-      description: Provide the `@ably/laravel-echo` version that you are using.
-      placeholder: 1.1.1
+      description: Provide the `@ably/laravel-echo` version that you are using (and the `@ably/laravel-echo-react`, `-vue` or `-svelte` version, if you use one).
+      placeholder: 2.0.0
     validations:
       required: true
   - type: input

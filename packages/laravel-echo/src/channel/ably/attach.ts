@@ -1,0 +1,203 @@
+import { isNullOrUndefined } from "./utils";
+import type {
+    PubSubClient,
+    RealtimeChannel,
+    ErrorInfo,
+} from "../../types/ably";
+
+/**
+ * The internal flags Echo keeps on an Ably channel: `authorizing` while the patched _attach waits for the pre-attach
+ * authorize, and `cancelAuthorizedAttach` when Echo left the channel meanwhile.
+ */
+export type PatchedRealtimeChannel = RealtimeChannel & {
+    authorizing?: boolean;
+    cancelAuthorizedAttach?: boolean;
+};
+
+/** ably's internal attach callback, which the pre-attach authorize settles: an error, or none. */
+export type AttachCallback = (err?: ErrorInfo | Error | null) => void;
+
+/** Echo's pre-attach authorize: calls `done` once, with null when the channel may attach. */
+export type ChannelAuthorizer = (
+    channel: PatchedRealtimeChannel,
+    done: AttachCallback,
+) => void;
+
+/** The internals of ably's RealtimeChannel that the patch uses; none of them is in ably's public types. */
+type InternalRealtimeChannel = PatchedRealtimeChannel & {
+    client?: object;
+    _pendingAttachCbs?: (AttachCallback | undefined)[];
+};
+
+type InternalAttach = (
+    this: InternalRealtimeChannel,
+    forceReattach?: boolean,
+    attachReason?: unknown,
+    errCallback?: AttachCallback,
+) => void;
+
+type InternalChannelPrototype = {
+    _attach?: InternalAttach;
+    attach?: (this: InternalRealtimeChannel, ...args: unknown[]) => unknown;
+};
+
+/** Echo's authorize function per ably client: only clients Echo created go through the pre-attach authorize. */
+const authorizers = new WeakMap<object, ChannelAuthorizer>();
+
+/** RealtimeChannel prototypes whose _attach is patched; each ably build (node, browser, debug, ...) has its own. */
+const patchedPrototypes = new WeakSet<object>();
+
+const PROBE_CHANNEL = "dummy";
+
+/**
+ * Modifies existing channel attach with custom authz implementation, for the given client only.
+ *
+ * Only attaches that go through RealtimeChannel._attach are authorized first: channel.attach() (and so subscribe(),
+ * presence.subscribe(), presence.enter() on an initialized channel, Echo's 40160 recovery), a suspended channel
+ * re-attached when the connection becomes active, and ably's decode-failure recovery. ably re-attaches some
+ * channels internally without _attach, so they send ATTACH with the connection's current token and skip this step:
+ * - attached channels when the connection becomes active again, resumed or not (Channels.onTransportActive);
+ * - attaching channels re-sending their ATTACH after a reconnect (checkPendingState);
+ * - a server DETACHED on an attached or suspended channel (RTL13a);
+ * - the retry timer of a suspended channel (RTL13b);
+ * - channel.setOptions() that needs a re-attach (RTL16a).
+ * ably's re-entry of its own presence members after a re-attach (RTP17) is not an attach. If the token no longer
+ * has the channel's capability, such a re-attach fails with 40160 and AblyAuth.onChannelFailed re-authorizes
+ * private and presence channels.
+ */
+export const beforeChannelAttach = (
+    ablyClient: PubSubClient,
+    authorize: ChannelAuthorizer,
+) => {
+    const probeExisted = !!ablyClient.channels.all?.[PROBE_CHANNEL];
+    const probe: InternalRealtimeChannel =
+        ablyClient.channels.get(PROBE_CHANNEL);
+    const prototype: InternalChannelPrototype = Object.getPrototypeOf(probe);
+    authorizers.set(probe.client ?? ablyClient, authorize);
+    if (!probeExisted) {
+        ablyClient.channels.release?.(PROBE_CHANNEL); // the probe was only needed to reach the prototype
+    }
+    if (patchedPrototypes.has(prototype)) {
+        return;
+    }
+    const prototypeAttach = prototype._attach;
+    if (isNullOrUndefined(prototypeAttach)) {
+        console.warn(
+            "Failed to enable authorize for pre-attach, please check for right library version",
+        );
+        return;
+    }
+    const internalAttach: InternalAttach = prototypeAttach; // narrowed here: the function below is hoisted
+    function customInternalAttach(
+        this: InternalRealtimeChannel,
+        forceReattach?: boolean,
+        attachReason?: unknown,
+        errCallback?: AttachCallback,
+    ) {
+        const authorizeChannel = this.client
+            ? authorizers.get(this.client)
+            : undefined;
+        if (!authorizeChannel) {
+            // a client Echo doesn't own (e.g. the app's own createClient() from the same build): ably's attach, unchanged
+            internalAttach.call(this, forceReattach, attachReason, errCallback);
+            return;
+        }
+        if (this.authorizing) {
+            (this._pendingAttachCbs ??= []).push(errCallback); // don't drop, settle after authorize
+            return;
+        }
+        this.authorizing = true;
+        let settled = false;
+        const done: AttachCallback = (error) => {
+            if (settled) return; // authorizeChannel must call back once; ignore a second call
+            settled = true;
+            this.authorizing = false;
+            if (this.cancelAuthorizedAttach) {
+                // Echo left the channel while it was authorizing; don't attach it now
+                this.cancelAuthorizedAttach = false;
+                error =
+                    error ??
+                    new Error(
+                        `Attach of ${this.name} cancelled: the channel was left while authorizing`,
+                    );
+            }
+            // Callers queued meanwhile settle with this attempt's outcome. Their attach() promises already have a
+            // rejection handler (see the attach() wrapper below), so an ably-internal fire-and-forget attach()
+            // (presence.enter/update on an 'initialized' channel, RTP8d) can't become an unhandled rejection.
+            const pending = this._pendingAttachCbs ?? [];
+            this._pendingAttachCbs = [];
+            if (error) {
+                if (errCallback) {
+                    errCallback(error);
+                } else {
+                    console.error(
+                        `channel ${this.name} auth error => ${error}`,
+                    );
+                }
+                pending.forEach((cb) => cb?.(error));
+                return;
+            }
+            // A throw from the library's attach must settle the callers here: after an asynchronous authorization nothing
+            // else would (the authorizer's promise chain only logs it), and the queue is already cleared.
+            try {
+                internalAttach.call(
+                    this,
+                    forceReattach,
+                    attachReason,
+                    errCallback,
+                );
+            } catch (e) {
+                if (errCallback) {
+                    errCallback(e as Error); // a throw from ably's own attach: an Error
+                } else {
+                    console.error(`channel ${this.name} attach error => ${e}`);
+                }
+                pending.forEach((cb) => cb?.(e as Error));
+                return;
+            }
+            // while 'attaching', internalAttach only registers another once-listener; no second ATTACH is sent
+            pending.forEach((cb) => {
+                try {
+                    internalAttach.call(this, false, attachReason, cb);
+                } catch (e) {
+                    cb?.(e as Error); // a throw from ably's own attach: an Error
+                }
+            });
+        };
+        try {
+            authorizeChannel(this, done);
+        } catch (e) {
+            if (settled) throw e; // thrown after done() ran (e.g. by the library's attach): surface it, as before
+            done(e as Error); // a sync throw must not leave `authorizing` stuck
+        }
+    }
+    prototype._attach = customInternalAttach;
+
+    // An attach() called while its channel authorizes is queued (above), and one that starts an authorization waits
+    // for it. Give either promise a rejection handler before returning it: callers that await it still get the
+    // rejection, but a caller that ignores it, like ably's own presence.enter/update on an 'initialized' or
+    // 'detached' channel, can't raise an unhandled rejection.
+    const internalAttachPromise = prototype.attach;
+    if (typeof internalAttachPromise === "function") {
+        prototype.attach = function attach(
+            this: InternalRealtimeChannel,
+            ...args: unknown[]
+        ) {
+            const wasAuthorizing = !!this.authorizing;
+            const result = internalAttachPromise.apply(this, args) as
+                | Promise<unknown>
+                | undefined;
+            const authorizing = wasAuthorizing || !!this.authorizing; // queued, or started a pending authorization
+            if (
+                authorizing &&
+                this.client &&
+                authorizers.has(this.client) &&
+                typeof result?.catch === "function"
+            ) {
+                result.catch(() => undefined);
+            }
+            return result;
+        };
+    }
+    patchedPrototypes.add(prototype);
+};

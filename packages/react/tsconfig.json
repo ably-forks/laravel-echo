@@ -1,0 +1,6 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "include": ["./src/**/*.ts", "./tests/**/*.ts"],
+    // tests/compat/** type-checks against the built declarations via its own tsconfig (`test:compat`)
+    "exclude": ["./tests/compat/**"]
+}
