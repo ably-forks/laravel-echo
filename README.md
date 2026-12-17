@@ -2,7 +2,7 @@
 
 This repository is Ably's fork of [Laravel Echo](https://github.com/laravel/echo). It keeps upstream's public API and adds a native Ably connector, built on Ably's [`@ably/pubsub-device`](https://www.npmjs.com/package/@ably/pubsub-device) SDK. The `2.x` line is synced with upstream `laravel/echo` 2.x.
 
-On the server, if you use the native Ably connector (the default `ably` broadcaster), use [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x. With it, Echo 2.x works only with laravel-broadcaster 2.x, so upgrade both together.
+On the server, if you use the native Ably connector (the default `ably` broadcaster), use [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x. With it, Echo 2.x works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x, so upgrade both together.
 
 ## Packages
 
@@ -23,10 +23,11 @@ The React, Vue and Svelte packages use `@ably/laravel-echo` as a peer dependency
 - Release notes: [CHANGELOG-ABLY.md](CHANGELOG-ABLY.md).
 - Ably: the [Ably documentation](https://ably.com/docs).
 - Laravel broadcasting: the [Laravel documentation](https://laravel.com/docs/broadcasting).
+- Examples: the [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app) Laravel 13 demo apps: [Blade](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/blade) (plain JavaScript), [React](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/react), [Vue](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/vue) and [Svelte](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/svelte).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Maintainers publish releases by following [RELEASE.md](RELEASE.md).
 
 ## Security
 

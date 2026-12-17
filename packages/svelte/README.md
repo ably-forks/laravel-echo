@@ -282,3 +282,9 @@ Then, in the page or layout:
 ## Not included
 
 - The Laravel Boost skills of upstream's React and Vue packages are not shipped with the Ably packages.
+
+## Further documentation
+
+- [`@ably/laravel-echo` README](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md)
+- [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md), [CHANGELOG-ABLY.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CHANGELOG-ABLY.md) and [CONTRIBUTING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CONTRIBUTING.md)
+- Demo app: the [Svelte app](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/svelte) in the Laravel 13 [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app) demos

@@ -10,11 +10,13 @@ Echo keeps upstream's other broadcasters in its code for upstream compatibility,
 
 > **Upgrading from 1.x?** See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200).
 
+Working examples: the [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app) Laravel 13 demo apps, for example [Blade with plain JavaScript](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/blade).
+
 ## Requirements
 
-- **Server:** [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.0.0 or later. With the `ably` broadcaster, Echo 2.x works only with laravel-broadcaster 2.x, and the reverse, so upgrade both together. laravel-broadcaster 2.x supports PHP 8.1 or later and Laravel 8 to 13, the same range as 1.x.
-    - Apps that stay on laravel-broadcaster 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)).
-    - On PHP 7.2 to 8.0 or Laravel 6 or 7, use laravel-broadcaster 1.0.x with `@ably/laravel-echo` 1.0.x.
+- **Server:** [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.0.0 or later. With the `ably` broadcaster, Echo 2.x works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x, and the reverse, so upgrade both together. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x supports PHP 8.1 or later and Laravel 8 to 13, the same range as 1.x.
+    - Apps that stay on [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)).
+    - On PHP 7.2 to 8.0 or Laravel 6 or 7, use [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 1.0.x with `@ably/laravel-echo` 1.0.x.
     - Laravel's built-in `ably` broadcaster is not supported: see [below](#not-supported-laravels-built-in-ably-broadcaster).
 - **Node.js 22 or later** to install and build your app. This is the `engines` field of Echo and of `@ably/pubsub-device` v3. It affects build machines and CI, not browsers.
 - **A bundler that understands ES2022 syntax**, for example Vite, webpack 5 with a current Babel or SWC, or esbuild.
@@ -55,7 +57,7 @@ window.Echo = new Echo({
 window.Echo = new Echo({ endpoint: import.meta.env.VITE_ABLY_ENDPOINT });
 ```
 
-Vite only exposes variables that start with `VITE_`. An undefined or empty value keeps the default. The server side is configured in laravel-broadcaster, see its [README](https://github.com/ably/laravel-broadcaster#readme).
+Vite only exposes variables that start with `VITE_`. An undefined or empty value keeps the default. The server side is configured in [laravel-broadcaster](https://github.com/ably/laravel-broadcaster), see its [README](https://github.com/ably/laravel-broadcaster#readme).
 
 Every option that is not an Echo option is passed to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options), for example:
 
@@ -132,7 +134,7 @@ A catch-all Ably listener like this one runs before Echo updates its own status.
 
 ## Guest client IDs and the socket ID
 
-laravel-broadcaster 2.x gives every guest a client ID (see [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids)), so every Ably connection has one.
+[laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives every guest a client ID (see [Guest client ids](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#guest-client-ids)), so every Ably connection has one.
 
 `socketId()` returns the socket ID that Echo sends to your server as the `X-Socket-Id` header (with axios, jQuery, Vue Resource and Turbo). For Ably it encodes the connection key and the client ID, guests included. It is `undefined` until the connection is up, and no `X-Socket-Id` header is sent before that. `broadcast(...)->toOthers()` still excludes only the sending connection.
 
@@ -202,7 +204,7 @@ console.log(presenceChannel.name); // presence:channel3
 - Or pass the visibility instead (specific to this fork): `window.Echo.leaveChannel("channel2", "private")`.
 - To get the connector's full channel name for a name and a visibility (specific to this fork), use `window.Echo.connectorChannelName("channel2", "private")`. It returns `private:channel2` with the Ably connector.
 
-The names in `routes/channels.php` do not change; only the names on the wire do. Mobile apps, webhooks and other clients that read the same channels must use `private:channel2`, not `private-channel2`. The laravel-broadcaster README has more on [migrating from Pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters).
+The names in `routes/channels.php` do not change; only the names on the wire do. Mobile apps, webhooks and other clients that read the same channels must use `private:channel2`, not `private-channel2`. The [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) README has more on [migrating from Pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters).
 
 ## Encrypted private channels
 
@@ -239,14 +241,14 @@ The global `Echo` is the Echo class, as in 1.x. Upstream's form `new Echo.defaul
 
 ## Upstream's `ably` broadcaster
 
-In upstream `laravel-echo`, `broadcaster: "ably"` is a Pusher-protocol connection to Ably's Pusher adapter. In this package, `ably` is the native Ably connector, which needs `ably/laravel-broadcaster` on the server. To keep upstream's behaviour, use upstream `laravel-echo` with `broadcaster: "pusher"` and `wsHost: "realtime-pusher.ably.io"`.
+In upstream `laravel-echo`, `broadcaster: "ably"` is a Pusher-protocol connection to Ably's Pusher adapter. In this package, `ably` is the native Ably connector, which needs [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) on the server. To keep upstream's behaviour, use upstream `laravel-echo` with `broadcaster: "pusher"` and `wsHost: "realtime-pusher.ably.io"`.
 
 ## Not supported: Laravel's built-in `ably` broadcaster
 
 `@ably/laravel-echo` needs [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x on the server. Laravel also ships a built-in `ably` broadcast driver (`AblyBroadcaster`, and `Ably2Broadcaster` on Laravel 13). It speaks the Pusher protocol: it returns `{"auth": "key:signature"}` instead of an Ably token, and refuses requests without a channel name. It does not work with this package.
 
 - If you use the built-in driver, use upstream `laravel-echo` with `pusher-js`, `broadcaster: "pusher"` and `wsHost: "realtime-pusher.ably.io"`.
-- To use this package, install `ably/laravel-broadcaster` 2.x. It replaces the built-in driver for every connection with `'driver' => 'ably'`. See [Laravel's built-in `ably` driver](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
+- To use this package, install [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x. It replaces the built-in driver for every connection with `'driver' => 'ably'`. See [Laravel's built-in `ably` driver](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
 
 ## Troubleshooting
 
@@ -254,15 +256,15 @@ Echo logs the hints below to the browser console: the auth endpoint hints once p
 
 ### The connection token request gets a 403
 
-The hint starts with `@ably/laravel-echo: the auth endpoint refused the connection token request (HTTP 403).` The connection token request has no channel name, and laravel-broadcaster 2.x gives guests a token too, so a 403 there has one of these causes:
+The hint starts with `@ably/laravel-echo: the auth endpoint refused the connection token request (HTTP 403).` The connection token request has no channel name, and [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives guests a token too, so a 403 there has one of these causes:
 
-1. **Laravel's built-in `ably` broadcaster handles the request** (the most likely cause). It refuses every request without a channel name. Install `ably/laravel-broadcaster` 2.x and check that it is active (below).
+1. **Laravel's built-in `ably` broadcaster handles the request** (the most likely cause). It refuses every request without a channel name. Install [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x and check that it is active (below).
 2. **A middleware on the broadcasting auth route denied the request.**
 3. **The token that Echo presented could not be re-signed**, for example a malformed token or one from another app. This is rare.
 
 A 419, not a 403, means your auth route runs CSRF middleware and the CSRF token that Echo sent is outdated (Laravel's default broadcasting routes don't check it from Laravel 8.16 on): refresh the CSRF token before you create Echo, or reload the page (see [CSRF tokens and 419 errors](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#csrf-tokens-and-419-errors)).
 
-**The built-in driver can be active although `ably/laravel-broadcaster` is installed** when the package's service provider is not registered, or registered too late:
+**The built-in driver can be active although [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) is installed** when the package's service provider is not registered, or registered too late:
 
 - **The package is in `dont-discover`:** remove `ably/laravel-broadcaster` (or `*`) from `extra.laravel.dont-discover` in your `composer.json`.
 - **`bootstrap/cache/packages.php` is stale**, for example after `composer install --no-scripts`: run `php artisan package:discover`.
@@ -272,18 +274,19 @@ On Laravel 13.41.0 and later this fails silently on the server: Laravel falls ba
 
 ### The auth endpoint returned a Pusher-protocol response
 
-The hint starts with `@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response`. Your auth endpoint answered with `{"auth": "key:signature"}`, the response of Laravel's built-in `ably` broadcaster, instead of an Ably token. Install `ably/laravel-broadcaster` 2.x and check that it is active, as described above.
+The hint starts with `@ably/laravel-echo: the auth endpoint returned a Pusher-protocol response`. Your auth endpoint answered with `{"auth": "key:signature"}`, the response of Laravel's built-in `ably` broadcaster, instead of an Ably token. Install [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x and check that it is active, as described above.
 
 ### 40169 on MAU-billed Ably accounts
 
-On an Ably account billed by monthly active users (MAU), every connection needs a client ID. laravel-broadcaster 2.x always issues one, also to guests. If a connection still has none, it fails with 40169 and Echo logs:
+On an Ably account billed by monthly active users (MAU), every connection needs a client ID. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x always issues one, also to guests. If a connection still has none, it fails with 40169 and Echo logs:
 
 > Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
 
-This happens when the token does not come from laravel-broadcaster 2.x, for example from your own `requestTokenFn` endpoint.
+This happens when the token does not come from [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x, for example from your own `requestTokenFn` endpoint.
 
 ## Further documentation
 
+- Demo apps: [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app), Laravel 13 demo apps, with [Blade and plain JavaScript](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/blade) as the closest match to this package
 - [Laravel broadcasting](https://laravel.com/docs/broadcasting)
 - [Ably documentation](https://ably.com/docs)
 - [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md) and [CHANGELOG-ABLY.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CHANGELOG-ABLY.md)

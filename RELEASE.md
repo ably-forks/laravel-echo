@@ -9,13 +9,15 @@ This repository publishes four packages with one shared version (lockstep), usin
 
 Releases of the 2.x line are made from the `2.x` branch and are published manually by a maintainer, the same way as the 1.x releases. One git tag, `ably-echo-<version>` (for example `ably-echo-2.0.0`), covers all four packages. Below, `<version>` is the version being released (for example `2.0.0` or `2.0.0-rc.0`).
 
+The checks that CI runs are described in [CONTRIBUTING.md](CONTRIBUTING.md). Upgrade notes are in [UPDATING.md](UPDATING.md).
+
 **Why:** a stale git-ignored `dist/` and the upstream README were once published, because `prepublishOnly` is skipped under `ignore-scripts=true`. So `npm run release:pack` does a clean build and checks every package, and you only publish the files it creates.
 
 ## Rules
 
 - **Publish by hand, from the tarballs.** There is no release workflow and no npm token in CI. A maintainer runs `npm publish <tarball>` for each of the four tarballs that `release:pack` created, and never publishes a folder.
 - **Never rely on `prepublish*` or `postpublish` scripts.** Setups with `ignore-scripts=true` skip them. `release:pack` builds explicitly.
-- **Release together with laravel-broadcaster.** With the `ably` broadcaster, Echo 2.x works only with laravel-broadcaster 2.x. Release on the same day as the matching laravel-broadcaster release: Echo may go first, **never laravel-broadcaster first**.
+- **Release together with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster).** With the `ably` broadcaster, Echo 2.x works only with laravel-broadcaster 2.x. Release on the same day as the matching laravel-broadcaster release: Echo may go first, **never laravel-broadcaster first**.
 - **Only maintainers release.** No agent or automation bumps, tags, pushes or publishes a real release, and every push, tag, GitHub release and npm action needs the maintainers' explicit go-ahead.
 
 ## Steps
@@ -54,7 +56,7 @@ Releases of the 2.x line are made from the `2.x` branch and are published manual
 
 ## Release candidates and 2.0.0
 
-- Publish `2.0.0-rc.N` first, under the dist-tag `next`, and test it with a laravel-broadcaster 2.x build before publishing `2.0.0` under `latest`.
+- Publish `2.0.0-rc.N` first, under the dist-tag `next`, and test it with a [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x build before publishing `2.0.0` under `latest`.
 - At the 2.0.0 release, make `2.x` the repository's default branch on GitHub.
 - The first publish of `@ably/laravel-echo-react`, `-vue` and `-svelte` creates those packages on npm, so the publishing maintainer needs publish rights to the `@ably` scope. Their `publishConfig` sets `access: public`.
 - `publishConfig` has no `provenance: true`, because npm can only generate provenance from a supported CI provider and a local `npm publish` fails with it. Add it back if publishing moves to CI.

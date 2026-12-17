@@ -40,7 +40,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 
 ### Upgrade order
 
-1. **Upgrade both packages together** (`ably` broadcaster). Upgrade laravel-broadcaster to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
+1. **Upgrade both packages together** (`ably` broadcaster). Upgrade [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
     - Apps that stay on laravel-broadcaster 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). laravel-broadcaster 2.x keeps the PHP 8.1 or later and Laravel 8 to 13 range of 1.x.
     - On PHP 7.2 to 8.0 or Laravel 6 or 7, use laravel-broadcaster 1.0.x with `@ably/laravel-echo` 1.0.x.
 2. **Client:** run `npm install @ably/laravel-echo@^2` (or `pnpm add`, `yarn add`), and rebuild your assets.
@@ -51,7 +51,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 
 | # | Change | What to do |
 | --- | --- | --- |
-| 1 | With the `ably` broadcaster, Echo 2.0.0 works only with laravel-broadcaster 2.0.0 or later, and the reverse. | Upgrade both together (see [Upgrade order](#upgrade-order)). |
+| 1 | With the `ably` broadcaster, Echo 2.0.0 works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, and the reverse. | Upgrade both together (see [Upgrade order](#upgrade-order)). |
 | 2 | A custom `broadcaster` must be a constructor (a class, or a plain `function` used with `new`). An arrow function or another non-constructable function now throws `Broadcaster function … is not supported.` | Pass your connector class, as upstream Echo 2.x requires. |
 | 3 | TypeScript: `Echo` is generic, `Echo<T = "ably">`, with typed options per broadcaster; `Connector` is generic; channel callbacks are `CallableFunction` and channel methods return `this`; `socketId()` returns `string \| undefined`; `whisper(event, data)` takes an object (`Record<any, any>`). New exported types: `Broadcaster`, `BroadcastDriver`, `EchoOptions`, `AblyOptions`, `ConnectionStatus` and `ChannelVisibility`. | Fix the type errors your compiler reports, for example pass an object to `whisper()`. See [TypeScript](#typescript). |
 | 4 | Packaging: the package is `"type": "module"` with an `exports` map, so deep imports such as `@ably/laravel-echo/dist/...` no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The CommonJS build is `dist/echo.common.cjs`, and `require("@ably/laravel-echo")` works. The IIFE build is `dist/echo.iife.js`, also exported as `@ably/laravel-echo/iife`. The React, Vue and Svelte packages follow the same pattern: Vue and Svelte use `dist/index.common.cjs`; React uses `dist/index.common.cjs` for `main`, `require` and the `react-native` condition. The build target is ES2022. | Import from the package root (or `@ably/laravel-echo/iife`). Use a bundler that understands ES2022 syntax, for example Vite, webpack 5 with a current Babel or SWC, or esbuild, and Node.js 22 or later to install and build. |
@@ -140,7 +140,7 @@ A function typed `(channelName: string, existingToken: string)`, as in the 1.x R
 
 ### MAU-billed accounts and 40169
 
-laravel-broadcaster 2.x gives every guest a client ID, so guests connect on MAU-billed Ably accounts without any setting. A connection without a client ID, for example with a token from your own endpoint, still fails with 40169, and Echo 2.0.0 logs this hint once:
+[laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives every guest a client ID, so guests connect on MAU-billed Ably accounts without any setting. A connection without a client ID, for example with a token from your own endpoint, still fails with 40169, and Echo 2.0.0 logs this hint once:
 
 > Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
 
@@ -148,7 +148,7 @@ The hints for 40168 and 40167 now follow Ably's error definitions: 40168 is an S
 
 ### Unchanged from 1.1
 
-Login, user switches and logout without a page reload, other open tabs, CSRF tokens, `error()` after a switch and the known limitations work as described for 1.1 below, except for the MAU setting, which laravel-broadcaster 2.x no longer needs.
+Login, user switches and logout without a page reload, other open tabs, CSRF tokens, `error()` after a switch and the known limitations work as described for 1.1 below, except for the MAU setting, which [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x no longer needs.
 
 Presence callbacks also work as in 1.1, which differs from upstream Echo with Pusher or Reverb: `here()` is called on every change of the member list (enter, update or leave) with the current list, not once with the initial list at join, and `joining()` and `leaving()` can also fire for your own client. Compare the member's `id` (or `metaData.clientId`, the second argument of `joining()` and `leaving()`) with your own to skip it.
 
@@ -156,7 +156,7 @@ Presence members are per connection, so a user with several connections (for exa
 
 ### Rolling back to 1.1
 
-Roll back both packages together: `@ably/laravel-echo` 1.1.x with laravel-broadcaster 1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). Restore the MAU option on the server if your Ably account is MAU-billed, as described in the 1.1 section below.
+Roll back both packages together: `@ably/laravel-echo` 1.1.x with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). Restore the MAU option on the server if your Ably account is MAU-billed, as described in the 1.1 section below.
 
 <a id="10x--110"></a>
 
@@ -256,7 +256,7 @@ When one user logs out and another logs in on the same page, Echo handles it lik
 
 Like upstream Echo with Pusher or Reverb, Echo does nothing on logout.
 
-- **By default:** the page keeps the old user's access to the private and presence channels it already has, and the old user stays in the presence channels it joined, until the next token renewal. That is at most `token_expiry` in laravel-broadcaster (8 hours by default). Then Echo switches to a guest. It keeps the same Ably client and your listeners, but opens a fresh connection rather than resuming the old one (see [Known limitations](#known-limitations)). Public channels are unaffected, and each private and presence channel reports one 403 to `error()` (the 40102 during the switch is hidden). Channels that are already subscribed never trigger a token request; a new private or presence subscription that needs one gets a 403 and does not switch the connection. With Pusher and Reverb an already subscribed channel stays authorized until the socket reconnects; here the window is bounded by `token_expiry`.
+- **By default:** the page keeps the old user's access to the private and presence channels it already has, and the old user stays in the presence channels it joined, until the next token renewal. That is at most `token_expiry` in [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) (8 hours by default). Then Echo switches to a guest. It keeps the same Ably client and your listeners, but opens a fresh connection rather than resuming the old one (see [Known limitations](#known-limitations)). Public channels are unaffected, and each private and presence channel reports one 403 to `error()` (the 40102 during the switch is hidden). Channels that are already subscribed never trigger a token request; a new private or presence subscription that needs one gets a 403 and does not switch the connection. With Pusher and Reverb an already subscribed channel stays authorized until the socket reconnects; here the window is bounded by `token_expiry`.
 - **With the React, Vue or Svelte hooks:** log out by navigating to a page that doesn't mount the channel hooks. The Laravel starter kits do this: Fortify redirects to `/`, which has no app layout. The hooks (composables, runes) unmount and leave their channels, presence ends, and a full page load then starts fresh as the new identity, as with upstream Echo. Without a reload (a login in the same page, or an Inertia visit), the connection keeps the old token until it renews, so a channel that token already covers (a shared channel, for example) attaches under the old identity until then; when the new user subscribes to a channel it does not cover, Echo switches to the new identity.
 - **Without the hooks** (core, or Blade with `window.Echo`): a full page load needs nothing. To log out without a reload, call `Echo.connect()` once the logout request has completed, then subscribe again. `Echo.connect()` builds a new connector and a new connection from the same options. It connects as a guest only if no signed-in credential is left in them, so clear or replace `token`, `bearerToken` and any `Authorization` header in `auth.headers` first: a credential that is still set is sent again (for `bearerToken` and `auth.headers`, as in upstream Echo). It does not close an `options.client` (see below). `Echo.disconnect()` only closes the connection; `Echo.connect()` opens a new one afterwards. Neither call revokes the token.
 - **Don't call `Echo.leaveAllChannels()`, `Echo.disconnect()` or `Echo.connect()` while channel hooks are mounted.** Those hooks stop receiving events and are not subscribed again until every hook that uses the channel has unmounted (`Echo.disconnect()` also closes the connection). The hooks keep their channel objects in a registry, so after `Echo.connect()` they stay bound to the old connection, and they do not move to the new one by themselves. Navigate away first (or do a full page load), or call `Echo.connect()` only when no hooks are mounted. Upstream Echo behaves the same, except that its `connect()` leaves the old connection open.
@@ -269,7 +269,7 @@ If you pass your own Ably client (`options.client`), Echo uses it as it is and l
 
 #### MAU-billed accounts
 
-On an MAU-billed Ably account, a switch to no client ID is rejected with 40169. The connection stays `failed` and does not retry. Echo 2.0.0 logs a console hint once; Echo 1.1.2 and earlier log none for 40169 and a hint only for 40161. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in laravel-broadcaster). Without them, the switch to a guest after a logout fails with 40169 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
+On an MAU-billed Ably account, a switch to no client ID is rejected with 40169. The connection stays `failed` and does not retry. Echo 2.0.0 logs a console hint once; Echo 1.1.2 and earlier log none for 40169 and a hint only for 40161. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in [laravel-broadcaster](https://github.com/ably/laravel-broadcaster)). Without them, the switch to a guest after a logout fails with 40169 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
 
 #### CSRF tokens and 419 errors
 
@@ -283,7 +283,7 @@ Echo reads the CSRF token from `window.Laravel.csrfToken` first, then the `csrfT
 
 Other open tabs switch to the new identity by themselves: a guest, no client ID, or another user. A tab switches the next time it gets a token for a different identity. That happens:
 
-- At the latest when the connection token is renewed. Ably asks for a new token shortly before the current one expires, or when it reconnects after the old one expired. This can take up to the token lifetime. laravel-broadcaster's `token_expiry` is 28800 s (8 hours) by default.
+- At the latest when the connection token is renewed. Ably asks for a new token shortly before the current one expires, or when it reconnects after the old one expired. This can take up to the token lifetime. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster)'s `token_expiry` is 28800 s (8 hours) by default.
 - Earlier after a login, if the tab subscribes to a private or presence channel that its token does not cover. This is the same path as a login in the same page.
 
 When a tab switches, Echo reconnects once with the new identity and subscribes to the tab's channels again. Echo asks your server to authorize each private and presence channel again. The connection briefly reports `failed` (40102) during the switch. Echo does not pass this to `error()`.
@@ -322,7 +322,7 @@ Error codes you may meet around a switch:
 
 Every device connection on an MAU-billed account must carry a client ID, so a guest connection without one is rejected with error 40169. To serve guests:
 
-1. Deploy Echo 1.1 to your users before turning the flag on. Use laravel-broadcaster 1.1 or later and set `ABLY_MAU_ACCOUNT=true` in `.env`. It only takes effect if `config/broadcasting.php` has these lines in the `ably` connection (the package ships no config file):
+1. Deploy Echo 1.1 to your users before turning the flag on. Use [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 1.1 or later and set `ABLY_MAU_ACCOUNT=true` in `.env`. It only takes effect if `config/broadcasting.php` has these lines in the `ably` connection (the package ships no config file):
 
    ```php
    'mau_account' => env('ABLY_MAU_ACCOUNT', false),
@@ -342,7 +342,7 @@ With `ABLY_MAU_ACCOUNT` off on an MAU-billed account, guests fail with 40169. Ec
 
 - A logout or login in another tab reaches this tab at its next connection token renewal at the latest. That can take up to `token_expiry` (8 hours by default). After a login, the tab can switch earlier if it subscribes to a private or presence channel that its token does not cover. Reload the tab to switch at once.
 - Every client ID switch uses a fresh connection, not a resume, so messages published while the connection switches are not delivered. Apps that need them can use channel `rewind` or history.
-- Access to private and presence channels can be lost briefly when the connection token is renewed after it expired. laravel-broadcaster keeps a token's private and presence channel access only while that token is unexpired. So the renewed token allows only public channels, and private and presence channels fail with 40160. Echo authorizes them again, but messages broadcast in that gap are lost. This is how laravel-broadcaster behaves (see [laravel-broadcaster issue 55](https://github.com/ably/laravel-broadcaster/issues/55)).
+- Access to private and presence channels can be lost briefly when the connection token is renewed after it expired. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) keeps a token's private and presence channel access only while that token is unexpired. So the renewed token allows only public channels, and private and presence channels fail with 40160. Echo authorizes them again, but messages broadcast in that gap are lost. This is how laravel-broadcaster behaves (see [laravel-broadcaster issue 55](https://github.com/ably/laravel-broadcaster/issues/55)).
 
 ### Unchanged
 
