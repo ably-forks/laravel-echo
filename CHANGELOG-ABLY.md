@@ -2,11 +2,30 @@
 
 ## [v2.0.0](https://github.com/ably-forks/laravel-echo/tree/ably-echo-2.0.0)
 
-[Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.1...ably-echo-2.0.0)
+[Full Changelog](https://github.com/ably-forks/laravel-echo/compare/ably-echo-1.1.2...ably-echo-2.0.0)
 
 Echo 2.0.0 is a major release. It syncs the fork with upstream `laravel/echo` 2.x and adds React, Vue and Svelte packages. With the `ably` broadcaster, it works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID. The Echo API, the Ably channel names and the auth endpoint contract are unchanged, so most apps that use the `ably` broadcaster change only the install line.
 
 Please refer to [UPDATING.md](UPDATING.md#1x--200) for the full details, including every breaking change.
+
+### Highlights
+
+- **Upstream sync:** Echo now follows upstream `laravel/echo` 2.x, with its TypeScript types and fixes, and keeps the native Ably connector.
+- **Framework packages:** new React, Vue and Svelte packages with `useEcho`, `useEchoPresence`, `useEchoPublic`, `useEchoModel` and connection hooks, ported from upstream's packages and wired to the Ably connector. Their READMEs describe the setup for server-side rendering.
+- **Connection status:** `echo.connectionStatus()` and `echo.onConnectionChange()` (and the matching hooks) show whether Echo is connected.
+- **Simpler setup:** `broadcaster` is optional and defaults to `ably`, and guests always get a client ID with laravel-broadcaster 2.x.
+- **Packaging:** ESM, CommonJS and script-tag (IIFE) builds.
+
+### Packages and requirements
+
+| Package | Peer dependencies |
+| --- | --- |
+| `@ably/laravel-echo` | optional `pusher-js` and `socket.io-client` |
+| `@ably/laravel-echo-react` | `@ably/laravel-echo` ^2.0.0, React `^16.8.0 \|\| ^17.0.0 \|\| ^18.0.0 \|\| ^19.0.0` |
+| `@ably/laravel-echo-vue` | `@ably/laravel-echo` ^2.0.0, Vue `^3.0.0` |
+| `@ably/laravel-echo-svelte` | `@ably/laravel-echo` ^2.0.0, Svelte `^5.55.7` |
+
+All four share one version number. They need Node.js 22 or later to install and build. With the `ably` broadcaster, the server must run laravel-broadcaster 2.0.0 or later.
 
 ### What you need to do
 
@@ -53,6 +72,10 @@ These fix upstream behaviour without changing the API:
 - A hook that already left a channel (`leaveChannel()`) no longer releases, when it unmounts, the channel that another component subscribed to again.
 - `echo.onConnectionChange()` callbacks move to the new connector on `echo.connect()`, and a callback that throws no longer stops the others.
 - The CommonJS builds use `.cjs` files, so `require()` works under `"type": "module"`.
+
+### Fixed
+
+- During a login or user switch without a page reload, a presence channel's `error()` callback no longer receives the 40102 ("mismatched clientId for existing connection") that Echo's identity switch handles. Its constructor and `here()` both attach the channel, and Echo hid only the first of the two identical rejections. [#117](https://github.com/ably-forks/laravel-echo/pull/117)
 
 ## [v1.1.2](https://github.com/ably-forks/laravel-echo/tree/ably-echo-1.1.2)
 
