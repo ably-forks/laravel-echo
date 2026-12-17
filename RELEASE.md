@@ -57,7 +57,7 @@ The checks that CI runs are described in [CONTRIBUTING.md](CONTRIBUTING.md). Upg
 ## Release candidates and 2.0.0
 
 - Publish `2.0.0-rc.N` first, under the dist-tag `next`, and test it with a [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x build before publishing `2.0.0` under `latest`.
-- `2.x` is the repository's default branch on GitHub. Check that it still is before releasing, and do not move the default to another branch.
+- Before releasing, check that `2.x` is the repository's default branch on GitHub, and do not move the default to another branch.
 - The first publish of `@ably/laravel-echo-react`, `-vue` and `-svelte` creates those packages on npm, so the publishing maintainer needs publish rights to the `@ably` scope. Their `publishConfig` sets `access: public`.
 - `publishConfig` has no `provenance: true`, because npm can only generate provenance from a supported CI provider and a local `npm publish` fails with it. Add it back if publishing moves to CI.
 
