@@ -1,4 +1,4 @@
-# Contribution Guide
+# Contributing
 
 This repository is Ably's fork of Laravel Echo. It publishes `@ably/laravel-echo` and, on the `2.x` branch, `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` and `@ably/laravel-echo-svelte`.
 

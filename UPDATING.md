@@ -1,15 +1,22 @@
 # Upgrade / Migration Guide
 
-Contents: [Migrating from Pusher or Reverb](#migrating-from-pusher-or-reverb), [1.x → 2.0.0](#1x--200) and [1.0.x → 1.1](#10x--110).
+Pick your starting point:
+
+- [Migrating from Pusher or Reverb](#migrating-from-pusher-or-reverb)
+- [1.x → 2.0.0](#1x--200)
+- [1.0.x → 1.1](#10x--110)
 
 Related: [README.md](README.md), [CHANGELOG-ABLY.md](CHANGELOG-ABLY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Migrating from Pusher or Reverb
 
-This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) in the laravel-broadcaster README and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
+This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see these laravel-broadcaster guides: [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) (README) and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) (UPDATING.md).
 
-1. Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`. If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`, change the imports in your code to match, and replace the Pusher or Reverb options in `configureEcho({...})` with `configureEcho({})`.
-2. Switch the import to `@ably/laravel-echo`. Keep the options that step 3 lists as kept, and drop the rest:
+1. Install and remove packages:
+    - Install `@ably/laravel-echo` (`npm install @ably/laravel-echo`) and remove `laravel-echo`.
+    - If you use a framework package, replace `@laravel/echo-react`, `@laravel/echo-vue` or `@laravel/echo-svelte` with `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`, and change the imports in your code to match.
+    - In a framework package, replace the Pusher or Reverb options in `configureEcho({...})` with `configureEcho({})`.
+2. Switch the import to `@ably/laravel-echo`, in the file where you create Echo (for example `resources/js/bootstrap.js` or `resources/js/echo.js`). Keep only the options that step 3 lists as kept, and drop the rest:
 
     ```js
     import Echo from "@ably/laravel-echo";
@@ -19,8 +26,11 @@ This section covers the browser side of an app that uses Laravel Echo with Pushe
     });
     ```
 
-3. Remove the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them. Keep `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`, `namespace` and `withoutInterceptors`: Echo uses them (see [Echo options in 2.0.0](#echo-options-in-200)). The first four configure Echo's token request and are ignored if you pass `requestTokenFn` or `client`. Delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options. In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
-4. Check the differences below, then build your assets.
+3. Clean up the options and related code:
+    - **Remove** the Pusher-only options: `key`, `cluster`, `wsHost`, `wsPort`, `wssPort`, `forceTLS`, `enabledTransports`, `encrypted`, `disableStats`, `Pusher`, `authorizer`, `channelAuthorization` and `userAuthentication` (see [Pusher-only options](#pusher-only-options)). Remove `window.Pusher` and `pusher-js` too, unless something else in your app uses them.
+    - **Keep** `authEndpoint`, `auth.headers`, `csrfToken`, `bearerToken`, `namespace` and `withoutInterceptors`: Echo uses them (see [Echo options in 2.0.0](#echo-options-in-200)). The first four set up Echo's token request. Echo ignores them if you pass `requestTokenFn` or `client`.
+    - **Clean up elsewhere:** delete the `VITE_PUSHER_*`, `VITE_REVERB_*` and `VITE_ABLY_PUBLIC_KEY` variables that fed the removed options (in `.env` and `.env.example`). In TypeScript, declare `window.Echo` as `Echo<"ably">` (or `Echo`) and drop `Pusher` from your `Window` type.
+4. Read the differences below, then rebuild your assets (`npm run build`, or `npm run dev` while developing).
 
 ### Pusher-only options
 
@@ -28,27 +38,27 @@ Echo passes the options it doesn't know to Ably, which ignores unknown ones, so 
 
 ### Differences from Pusher and Reverb
 
-- **`Echo.connector.pusher` does not exist.** Use `Echo.connector.ably` for the Ably client, or Echo's own `connectionStatus()`, `onConnectionChange()` and `socketId()`. See [Migrating from Pusher](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#migrating-from-pusher-connection-code) in the README.
-- **Channel names on the wire** use `private:` and `presence:` instead of `private-` and `presence-`. `routes/channels.php` doesn't change. Mobile apps, webhooks and other clients that read the same channels must use the new names (`private:orders.1`).
+- **`Echo.connector.pusher` does not exist.** Use `Echo.connector.ably` for the Ably client, or Echo's own `connectionStatus()`, `onConnectionChange()` and `socketId()`. See [Migrating from Pusher: connection code](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#migrating-from-pusher-connection-code) in the README.
+- **Channel names sent to Ably** use `private:` and `presence:` instead of `private-` and `presence-`. `routes/channels.php` doesn't change. Mobile apps, webhooks and other clients that read the same channels must use the new names (`private:orders.1`).
 - **`leaveChannel()`** needs the connector name: `leaveChannel("private-orders.1")` or a bare name throws. Use `leave("orders.1")` or `leaveChannel("orders.1", "private")`.
 - **Encrypted private channels** (`encryptedPrivate()`) are not supported and throw. `private()` works but without end-to-end encryption.
-- **Presence** is per connection, see [Unchanged from 1.1](#unchanged-from-11).
+- **Presence** lists one entry per connection; see [Unchanged from 1.1](#unchanged-from-11).
 
 <a id="1x--200"></a>
 
 ## 1.x → 2.0.0
 
-`@ably/laravel-echo` 2.0.0 is a major release. It is synced with upstream `laravel/echo` 2.x (v2.6.3 and later), keeps upstream's public API, and adds React, Vue and Svelte packages: `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` and `@ably/laravel-echo-svelte`. With the `ably` broadcaster, it works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID.
+`@ably/laravel-echo` 2.0.0 is a major release. It is synced with upstream `laravel/echo` 2.x (v2.6.3 and later) and keeps upstream's public API. It adds React, Vue and Svelte packages: `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` and `@ably/laravel-echo-svelte`. With the `ably` broadcaster, it works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.0.0 or later, which always gives guests a client ID.
 
-Most apps that use the `ably` broadcaster change only the install line. The Echo API, the `ably` channel names (`public:`, `private:`, `presence:`) and the auth endpoint contract are unchanged.
+Most apps that use the `ably` broadcaster only need to run the install commands in [Upgrade order](#upgrade-order). The Echo API, the `ably` channel names (`public:`, `private:`, `presence:`) and the auth endpoint contract are unchanged.
 
 ### Upgrade order
 
-1. **Upgrade both packages together** (`ably` broadcaster). Upgrade [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
+1. **If you use the `ably` broadcaster, upgrade both packages together.** Upgrade [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) to 2.0.0 and `@ably/laravel-echo` to 2.0.0, and deploy them in the same release. Mixed versions (Echo 2.x with laravel-broadcaster 1.x, or the reverse) are not supported.
     - Apps that stay on laravel-broadcaster 1.x stay on `@ably/laravel-echo` 1.1.x (see [Staying on 1.x](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#staying-on-1x)). laravel-broadcaster 2.x keeps the PHP 8.1 or later and Laravel 8 to 13 range of 1.x.
     - On PHP 7.2 to 8.0 or Laravel 6 or 7, use laravel-broadcaster 1.0.x with `@ably/laravel-echo` 1.0.x.
-2. **Client:** run `npm install @ably/laravel-echo@^2` (or `pnpm add`, `yarn add`), and rebuild your assets.
-3. **Server:** run `composer require ably/laravel-broadcaster:^2.0`. Remove the MAU option from your server config: the `mau_account` line in `config/broadcasting.php` and its `.env` variable. laravel-broadcaster 2.x always issues guest client IDs and ignores the option. See [laravel-broadcaster's upgrade guide](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#11--20).
+2. **Client:** in your Laravel project root, run `npm install @ably/laravel-echo@^2` (or `pnpm add`, `yarn add`), and rebuild your assets.
+3. **Server:** run `composer require ably/laravel-broadcaster:^2.0`. Remove the monthly-active-user (MAU) billing option from your server config: the `mau_account` line in `config/broadcasting.php` and its `.env` variable. laravel-broadcaster 2.x always issues guest client IDs and ignores the option. See [laravel-broadcaster's upgrade guide](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#11--20).
 4. **Check the breaking changes below**, in particular if you use TypeScript, a custom connector, the socket ID, or a broadcaster other than `ably`.
 
 ### Breaking changes
@@ -60,7 +70,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 | 3 | TypeScript: `Echo` is generic, `Echo<T = "ably">`, with typed options per broadcaster; `Connector` is generic; channel callbacks are `CallableFunction` and channel methods return `this`; `socketId()` returns `string \| undefined`; `whisper(event, data)` takes an object (`Record<any, any>`). New exported types: `Broadcaster`, `BroadcastDriver`, `EchoOptions`, `AblyOptions`, `ConnectionStatus` and `ChannelVisibility`. | Fix the type errors your compiler reports, for example pass an object to `whisper()`. See [TypeScript](#typescript). |
 | 4 | Packaging: the package is `"type": "module"` with an `exports` map, so deep imports such as `@ably/laravel-echo/dist/...` no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The CommonJS build is `dist/echo.common.cjs`, and `require("@ably/laravel-echo")` works. The IIFE build is `dist/echo.iife.js`, also exported as `@ably/laravel-echo/iife`. The React, Vue and Svelte packages follow the same pattern: Vue and Svelte use `dist/index.common.cjs`; React uses `dist/index.common.cjs` for `main`, `require` and the `react-native` condition. The build target is ES2022. | Import from the package root (or `@ably/laravel-echo/iife`). Use a bundler that understands ES2022 syntax, for example Vite, webpack 5 with a current Babel or SWC, or esbuild, and Node.js 22 or later to install and build. |
 | 5 | Node.js 22 or later is required to install and build, as in 1.1. Working on this repository needs Node.js 22.18, 24.11 or 26 or later, and pnpm 12 (see [CONTRIBUTING.md](CONTRIBUTING.md)). | Nothing, if you already use Node.js 22. |
-| 6 | `@ably/laravel-echo` keeps upstream's other broadcasters in its code and does not include `pusher-js` or `socket.io-client`; the React, Vue and Svelte packages do not import and pass `Pusher` for you. | See [Pusher, Reverb and Socket.IO](#pusher-reverb-and-socketio). |
+| 6 | `@ably/laravel-echo` still contains upstream's other broadcasters, but not `pusher-js` or `socket.io-client`; unlike upstream's, the React, Vue and Svelte packages do not import `pusher-js` or pass `Pusher` to Echo for you. | See [Pusher, Reverb and Socket.IO](#pusher-reverb-and-socketio). |
 | 7 | `broadcaster` is optional and defaults to `"ably"` (specific to this fork; upstream requires it). `encryptedPrivate()` throws for broadcasters that don't support encrypted channels; with `ably` it throws `Encrypted private channels are not supported with the Ably broadcaster`, as in 1.x. | Nothing: 1.x configs with `broadcaster: "ably"` keep working, and you may drop the option. |
 | 8 | Custom connector classes must implement `connectionStatus()` and `onConnectionChange()`, as upstream's `Connector` requires. | Add both methods to your connector. |
 | 9 | `ably` means the native Ably connector. In upstream `laravel-echo`, `ably` is a Pusher-protocol connection to Ably's Pusher adapter. | If you used upstream's `ably`, stay on upstream `laravel-echo` with `broadcaster: "pusher"` and `wsHost: "realtime-pusher.ably.io"`. |
@@ -76,7 +86,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 
 ### Echo options in 2.0.0
 
-Echo's own options with the `ably` broadcaster. Every other option is passed to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options) (for example `echoMessages`, `queueMessages`, `disconnectedRetryTimeout`, `suspendedRetryTimeout`, `tls`). Echo sets `echoMessages: false` itself, and an `echoMessages` you pass overrides it. Ably's own auth options (`authUrl`, `authCallback`, `key`, …) should not be used, because Echo gets its tokens from your Laravel server.
+These are Echo's own options for the `ably` broadcaster. Echo passes every other option to Ably as a [client option](https://ably.com/docs/api/realtime-sdk#client-options) (for example `echoMessages`, `queueMessages`, `disconnectedRetryTimeout`, `suspendedRetryTimeout`, `tls`). Echo sets `echoMessages: false` itself, and an `echoMessages` you pass overrides it. Do not set Ably's own auth options (`authUrl`, `authCallback`, `key`, …): Echo gets its tokens from your Laravel server.
 
 | Option | Type | Default | Notes |
 | --- | --- | --- | --- |
@@ -104,7 +114,7 @@ In 1.1.1 and earlier, `socketId()` returned a placeholder without a connection k
 
 `echo.onConnectionChange()` is specific to this fork and is the recommended API: unlike `echo.connector.onConnectionChange()`, it keeps working after `echo.connect()` replaces the connector.
 
-During Echo's own reconnect for a client ID change (login, logout, user switch), Ably briefly reports `failed` (40102). Echo reports it as `"reconnecting"`. An Ably listener of your own that listens to every state change (`echo.connector.ably.connection.on(callback)`) and reads `echo.connectionStatus()` synchronously at that moment sees `"failed"`. `onConnectionChange()` callbacks get the right status.
+During Echo's own reconnect for a client ID change (login, logout, user switch), Ably briefly reports `failed` (40102, Ably's "mismatched clientId" error). Echo reports it as `"reconnecting"`. An Ably listener of your own that listens to every state change (`echo.connector.ably.connection.on(callback)`) and reads `echo.connectionStatus()` synchronously at that moment sees `"failed"`. `onConnectionChange()` callbacks get the right status.
 
 #### Ably's console lines during a login or user switch
 
@@ -114,7 +124,7 @@ During a login or user switch without a page reload, Ably's own logger prints a 
 
 ### Pusher, Reverb and Socket.IO
 
-`@ably/laravel-echo` keeps upstream's other broadcasters in its code and does not include their client libraries (`pusher-js`, `socket.io-client`). The React, Vue and Svelte packages do not import and pass `Pusher` for you, unlike upstream's. These broadcasters are not documented here; see upstream `laravel/echo`.
+`@ably/laravel-echo` still contains upstream's other broadcasters, but not their client libraries (`pusher-js`, `socket.io-client`). Unlike upstream's, the React, Vue and Svelte packages do not import `pusher-js` or pass `Pusher` to Echo for you. These broadcasters are not documented here; see upstream `laravel/echo`.
 
 ### `broadcaster` is optional
 
@@ -124,8 +134,8 @@ During a login or user switch without a page reload, Ably's own logger prints a 
 
 ### TypeScript
 
-- `echo.options.broadcaster` keeps upstream's non-optional type. Assigning an options object without `broadcaster` to `echo.options` is a type error, as it is upstream. The type `EchoOptions<"ably">["broadcaster"]` includes `undefined`, because the option is optional.
-- **`skipLibCheck`.** Laravel's and Vite's default `tsconfig.json` sets `skipLibCheck: true`, which needs nothing else. With `skipLibCheck: false`, install `pusher-js` (its types are referenced, as upstream) and `@types/node`, and add `"node"` to `compilerOptions.types`: Ably's SDK types reference Node's `Buffer`.
+- **`echo.options.broadcaster`** keeps upstream's non-optional type. Assigning an options object without `broadcaster` to `echo.options` is a type error, as it is upstream. The type `EchoOptions<"ably">["broadcaster"]` includes `undefined`, because the option is optional.
+- **`skipLibCheck`.** Laravel's and Vite's default `tsconfig.json` sets `skipLibCheck: true`, which needs nothing else. With `skipLibCheck: false`, install `pusher-js` (its types are referenced, as upstream) and `@types/node`, and add `"node"` to `compilerOptions.types` in `tsconfig.json`: Ably's SDK types reference Node's `Buffer`.
 
 <a id="requesttokenfn"></a>
 
@@ -144,7 +154,7 @@ A function typed `(channelName: string, existingToken: string)`, as in the 1.x R
 
 ### MAU-billed accounts and 40169
 
-[laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives every guest a client ID, so guests connect on MAU-billed Ably accounts without any setting. A connection without a client ID, for example with a token from your own endpoint, still fails with 40169, and Echo 2.0.0 logs this hint once:
+MAU billing charges by monthly active user and needs a client ID on every connection. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives every guest a client ID, so guests connect on MAU-billed Ably accounts without any setting. A connection without a client ID, for example with a token from your own endpoint, still fails with 40169, and Echo 2.0.0 logs this hint once:
 
 > Your Ably account uses MAU pricing, which requires every client on an end user's device to have a clientId, but this connection has none. Use laravel-broadcaster v2, which always issues guest client ids, or make sure your auth endpoint returns a token with a clientId.
 
