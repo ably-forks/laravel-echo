@@ -6,16 +6,23 @@ import { toBase64UrlEncoded, resolveAblyLib, warnIfAblyGlobalsIgnored } from '..
 import { version } from '../../package.json';
 
 /**
- * Console hints for the error codes Ably uses on MAU-billed accounts, logged once per code.
+ * Console hints for these Ably connection failures, logged once per code: 40169 (MAU pricing needs a client ID on an end user's
+ * device), 40161 (a channel with the "Identified" rule refused a client without a client ID), 40168 (an SDK version not
+ * compatible with MAU pricing) and 40167 (a server declaration not signed into the token).
+ * Echo only sees these codes here when the connection itself fails.
  */
 const MAU_HINTS: Record<number, string> = {
-    40161: 'Your Ably account requires an identified client on every connection (MAU billing), but this guest connected without a clientId. ' +
-        'In laravel-broadcaster set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, ' +
+    40169: 'Your Ably account uses MAU pricing, which requires every client on an end user\'s device to have a client ID, but this guest connected without a clientId. ' +
+        'In laravel-broadcaster (1.1.x) set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, ' +
         'or only connect Echo for signed-in users. See "Guest users on MAU-billed Ably accounts" in the README.',
-    40168: 'Your Ably account is MAU-billed and only accepts the current @ably/pubsub-device (v3) SDK, but an incompatible or older SDK build connected. ' +
+    40161: 'This client has no clientId, and an operation on a channel with the "Identified" rule enabled was refused. ' +
+        'Give the client a clientId: in laravel-broadcaster (1.1.x) set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, ' +
+        'or only connect Echo for signed-in users. See "Guest users on MAU-billed Ably accounts" in the README.',
+    40168: 'Your Ably account uses MAU pricing, and this connection came from an Ably SDK version that is not compatible with it. ' +
         'Make sure a single, up-to-date @ably/pubsub-device is installed and that no other Ably SDK creates this connection.',
-    40167: 'A server-side Ably client needs the server claim on its token to connect to a MAU-billed account. This is usually a server-side ' +
-        'configuration issue (laravel-broadcaster / token issuing), not a browser issue.',
+    40167: 'This connection declared itself as a server-side client, but its token carries no matching client type claim. ' +
+        'Only the key holder can make that declaration, so it must be signed into the token: fix token issuing on your server ' +
+        '(laravel-broadcaster or your auth endpoint); it is not a browser issue.',
 };
 
 /**
@@ -187,7 +194,7 @@ export class AblyConnector extends Connector {
             connectionFailed = true;
             this.channelsReattachedByAuth = false; // that re-attach did not survive this failure
 
-            // a hint only for the MAU codes (40161, 40168, 40167), once per code
+            // a hint only for the MAU codes (40169, 40161, 40168, 40167), once per code
             const code = stateChange?.reason?.code;
             const hint = code !== undefined ? MAU_HINTS[code] : undefined;
             if (hint && !this.mauHintsLogged.has(code)) {

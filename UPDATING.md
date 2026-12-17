@@ -112,7 +112,7 @@ If you pass your own Ably client (`options.client`), Echo uses it as it is and l
 
 #### MAU-billed accounts
 
-On an MAU-billed Ably account, a switch to no client ID is rejected with 40161. The connection stays `failed` and does not retry, and Echo logs a console hint once. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in laravel-broadcaster). Without them, `Echo.connect()` after a logout fails with 40161 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
+On an MAU-billed Ably account, a switch to no client ID is rejected with 40169. The connection stays `failed` and does not retry, and Echo logs a console hint once. To avoid this, first make your server issue guest IDs (`ABLY_MAU_ACCOUNT=true` in laravel-broadcaster 1.1.x). Without them, `Echo.connect()` after a logout fails with 40169 again. See [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts).
 
 #### CSRF tokens and 419 errors
 
@@ -139,7 +139,7 @@ What `error()` receives:
 
 - After a login, channels that the new user may use work without any `error()` call. Other channels report one 403.
 - After a logout, `error()` receives one 403 per private or presence channel.
-- On MAU-billed accounts without guest client IDs, a switch to no client ID fails with 40161 (see [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts)).
+- On MAU-billed accounts without guest client IDs, a switch to no client ID fails with 40169 (see [Guest users on MAU-billed Ably accounts](#guest-users-on-mau-billed-ably-accounts)).
 
 The token request must succeed for a tab to switch. If your auth route runs CSRF middleware, a tab that keeps its old CSRF header gets a 419 and does not switch until its CSRF token is refreshed and `Echo.connect()` is called (see [CSRF tokens](#csrf-tokens-and-419-errors)). Echo does not switch a client you pass as `options.client` (see above).
 
@@ -174,15 +174,16 @@ Error codes you may meet around a switch:
 | --- | --- | --- |
 | 40102 | The connection's client ID does not match the new identity. | Nothing, for the brief one during a switch: Echo reconnects and hides the first one per channel from `error()`. Any other 40102 reaches `error()`. |
 | 40160 | The cached token does not allow this private or presence channel yet. | Nothing. Echo authorizes the channel again. |
-| 40161 | A guest connected without a client ID on an MAU-billed account. | Enable guest client IDs (see below). |
-| 40167 | A server-side Ably client's token lacks what a MAU-billed account requires of server clients. | Fix token issuing on your server; it is not a browser issue. |
-| 40168 | An incompatible or older Ably SDK build connected. | Use `@ably/laravel-echo` 1.1 or later and remove any global `ably` package. Make sure no other Ably SDK creates the connection. |
+| 40169 | A guest connected without a client ID on an MAU-billed account. | Enable guest client IDs (see below). |
+| 40161 | A client with no client ID was refused on a channel that has the "Identified" rule enabled. | Connect with a client ID (guest client IDs, see below, give guests one). When a channel refuses the client, the channel's `error()` receives it and Echo logs no console hint. |
+| 40167 | A connection declared itself as a server-side client, but its token carries no matching client type claim. Only the key holder can make that declaration, so it must be signed into the token. | Fix token issuing on your server; it is not a browser issue. |
+| 40168 | The connection came from an Ably SDK version that is not compatible with MAU pricing, which the account uses. | Use `@ably/laravel-echo` 1.1 or later and remove any global `ably` package. Make sure no other Ably SDK creates the connection. |
 | 403 (40300) | Your broadcaster denied the channel for this identity. | Nothing, if the denial is expected. |
 | 419 | The auth route runs CSRF middleware and the CSRF token is outdated (the auth request failed). Laravel's default broadcasting routes (8.16 and later) do not run it. | Refresh the CSRF token, then call `Echo.connect()`. |
 
 ### Guest users on MAU-billed Ably accounts
 
-Every device connection on an MAU-billed account must carry a client ID, so a guest connection without one is rejected with error 40161. To serve guests:
+Every device connection on an MAU-billed account must carry a client ID, so a guest connection without one is rejected with error 40169. To serve guests:
 
 1. Deploy Echo 1.1 to your users before turning the flag on. Use laravel-broadcaster 1.1 or later and set `ABLY_MAU_ACCOUNT=true` in `.env`. It only takes effect if `config/broadcasting.php` has these lines in the `ably` connection (the package ships no config file):
 
@@ -194,11 +195,11 @@ Every device connection on an MAU-billed account must carry a client ID, so a gu
    Guests then get a broadcaster-issued guest client ID, and login, user switch and logout work as described above. The `guest:` prefix (`ABLY_GUEST_ID_PREFIX`) is cosmetic and not reserved. Each guest id counts as a monthly active user (with the built-in guest ids, a logout starts a fresh id on routes with a session; ids from a resolver are your app's job).
 2. Otherwise, only connect Echo for signed-in users.
 
-With `ABLY_MAU_ACCOUNT` off on an MAU-billed account, guests fail with 40161 and Echo logs this hint to the console, once:
+With `ABLY_MAU_ACCOUNT` off on an MAU-billed account, guests fail with 40169 and Echo logs this hint to the console, once:
 
-> Your Ably account requires an identified client on every connection (MAU billing), but this guest connected without a clientId. In laravel-broadcaster set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, or only connect Echo for signed-in users. See "Guest users on MAU-billed Ably accounts" in the README.
+> Your Ably account uses MAU pricing, which requires every client on an end user's device to have a client ID, but this guest connected without a clientId. In laravel-broadcaster (1.1.x) set ABLY_MAU_ACCOUNT=true (config broadcasting.connections.ably.mau_account) so guests receive a clientId, or only connect Echo for signed-in users. See "Guest users on MAU-billed Ably accounts" in the README.
 
-(The README has a short section with this name; the details are here.) Echo logs a hint, once per code, for three MAU error codes: 40161 (a guest without a client ID), 40168 (an incompatible or older Ably SDK build: make sure a single, up-to-date `@ably/pubsub-device` is installed) and 40167 (a server-side client whose token lacks what MAU accounts require; a token-issuing issue, not a browser one).
+(The README has a short section with this name; the details are here.) When the Ably connection fails, Echo logs a hint, once per code, for four error codes: 40169 (a guest without a client ID on an MAU-billed account), 40161 (a client without a client ID refused on a channel with the "Identified" rule), 40168 (an Ably SDK version that is not compatible with MAU pricing: make sure a single, up-to-date `@ably/pubsub-device` is installed) and 40167 (a server-side client declaration that is not signed into its token; a token-issuing issue, not a browser one). The hint is only logged when the connection itself fails: a channel that Ably refuses for the "Identified" rule reports its 40161 to that channel's `error()` listeners and logs no console hint.
 
 ### Known limitations
 
