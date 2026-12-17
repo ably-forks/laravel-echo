@@ -72,7 +72,7 @@ if (typeof window !== "undefined") {
 
 ### Render components after mount
 
-Render components that use the runes inside Inertia's `WhenMounted`. It needs Inertia 3.8 or later. If your project pins an older version, run `npm install @inertiajs/vue@^3.8.0`.
+Render components that use the runes inside Inertia's `WhenMounted`. It needs Inertia 3.8 or later. If your project pins an older version, run `npm install @inertiajs/svelte@^3.8.0`.
 
 Svelte runs a component's `<script>` on the server, and `useEcho` subscribes during component init, so it must be inside `WhenMounted`. Put the rune in a child component and render that component inside `WhenMounted`:
 

@@ -115,7 +115,7 @@ CI also runs two suites against Ably's live sandbox. They create their own sandb
 - `pnpm --filter @ably/laravel-echo run test:sandbox` runs the live-sandbox tests.
 - `pnpm --filter @ably/laravel-echo run test:browser-build` runs `packages/laravel-echo/tests/ably` against the browser build of `@ably/pubsub-device`, including the live-sandbox files. To run it locally without the sandbox, run the other files one at a time, because `vp test` treats `--exclude` as a file filter: for example `cd packages/laravel-echo && pnpm exec vp test --run --project browser-build tests/ably/auth-headers.test.ts`. The live-sandbox files are listed in `sandboxFiles` in `packages/laravel-echo/vite.config.ts`.
 
-To check the packages before a release, build with `pnpm build`, then run `node scripts/release.js check --pack` (it packs all four packages into a temporary folder, checks each tarball and deletes them) and `pnpm run check:versions` (the four versions and the adapters' peer range agree). Neither publishes anything. Maintainers publish by hand; see [RELEASE.md](RELEASE.md).
+Don't rely on `prepublish*` or `postpublish` scripts: setups with `ignore-scripts=true` skip them. To check the packages before a release, build with `pnpm build`, then run `node scripts/release.js check --pack` (it packs all four packages with `pnpm pack` into a temporary folder, checks each tarball and deletes them; it does not touch `release-tarballs/`) and `pnpm run check:versions` (the four versions and the adapters' peer range agree). Neither publishes anything. Maintainers publish by hand; see [RELEASE.md](RELEASE.md).
 
 ## Submitting a pull request
 
