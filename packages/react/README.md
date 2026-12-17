@@ -2,6 +2,8 @@
 
 React hooks for [`@ably/laravel-echo`](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md), Ably's fork of Laravel Echo. This package is Ably's port of upstream Laravel Echo's React package (2.x), with the same hooks, and uses Echo's native Ably connector by default. On the server, use [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x.
 
+> **Moving from `@ably/laravel-echo` 1.x?** See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200).
+
 ## Installation
 
 Install this package together with `@ably/laravel-echo`, which is a peer dependency:
@@ -390,6 +392,8 @@ This applies to the Laravel React starter kit (Inertia 3), which server-renders 
 3. **Put always-on hooks in `layouts/app-layout.tsx`**: the connection status, the socket ID and any presence you want on every page. Layouts persist across Inertia visits, but `AuthLayout` pages (login, register) are not covered. Hooks in a page leave their channels when the page unmounts.
 4. **Server rendering needs two rules, and logout needs nothing extra.** For server rendering, guard `configureEcho` and render components that use the hooks after mount, as described in [Server-side rendering](#server-side-rendering). For logout, see [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload): the kits redirect to the Welcome page, which unmounts the components that use the hooks, so the hooks leave their channels.
 
+Demo: the [React app](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/react) of the laravel-broadcast-app demo.
+
 ## Server-side rendering
 
 Like upstream, the hooks are not built for server-side rendering. In an Inertia app with SSR on (the starter-kit default):
@@ -446,6 +450,8 @@ function ClientOnly({ children }: { children: ReactNode }) {
 }
 ```
 
+Demo: the [React app](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/react#server-side-rendering) shows this setup, and its [end-to-end test](https://github.com/ably-labs/laravel-broadcast-app/blob/main/e2e/specs/ssr.spec.ts) checks the server-rendered pages.
+
 ## Not included
 
 - The Laravel Boost skills in `resources/boost` are not shipped with the Ably packages.
@@ -453,5 +459,5 @@ function ClientOnly({ children }: { children: ReactNode }) {
 ## Further documentation
 
 - [`@ably/laravel-echo` README](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md)
-- [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md), [CHANGELOG-ABLY.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CHANGELOG-ABLY.md) and [CONTRIBUTING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CONTRIBUTING.md)
+- [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200), [CHANGELOG-ABLY.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CHANGELOG-ABLY.md) and [CONTRIBUTING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/CONTRIBUTING.md)
 - Demo app: the [React app](https://github.com/ably-labs/laravel-broadcast-app/tree/main/apps/react) in the Laravel 13 [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app) demos
