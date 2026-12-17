@@ -1,5 +1,7 @@
 # Laravel Echo for Ably
 
+Echo is a JavaScript library that makes it easy to subscribe to channels and listen for the events your Laravel app broadcasts. With these packages the events travel over Ably.
+
 This repository is Ably's fork of [Laravel Echo](https://github.com/laravel/echo). It keeps upstream's public API and adds a native Ably connector, built on Ably's [`@ably/pubsub-device`](https://www.npmjs.com/package/@ably/pubsub-device) SDK. The `2.x` line is synced with upstream `laravel/echo` 2.x.
 
 On the server, if you use the native Ably connector (the default `ably` broadcaster), use [`ably/laravel-broadcaster`](https://github.com/ably/laravel-broadcaster) 2.x. With it, Echo 2.x works only with [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x, so upgrade both together.
