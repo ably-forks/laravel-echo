@@ -4,11 +4,14 @@ Thank you for your interest in contributing to Laravel Echo! Your contributions 
 
 Echo is maintained as a monorepo using [pnpm workspaces](https://pnpm.io/workspaces). Below you'll find an overview of the repository and how to get your development environment running.
 
-> **Note:** You'll need **pnpm version 12 or higher**. If you're unsure which version you have, run `pnpm -v`.
-
 See the [README](README.md) for an overview of the packages, [UPDATING.md](UPDATING.md) for upgrade notes, and, for maintainers, [RELEASE.md](RELEASE.md) for publishing a release.
 
-**Prerequisites (this fork):** use Node 24.11 or later in the 24 line (see `.nvmrc`), Node 22.18 or later in the 22 line, or Node 26 or later (the Vite+ range `^22.18.0 || ^24.11.0 || >=26.0.0`, also in the root `engines`), and pnpm 12.3.4, which the root `packageManager` field pins. Get pnpm through corepack 0.34.5 or later, because older corepack releases, such as the 0.34.0 bundled with Node 22.19, cannot start pnpm 11 or later: run `npm i -g corepack@latest`, then `corepack enable`. Or install pnpm directly with `npm i -g pnpm@12.3.4`. Do not work around a version mismatch with `npm_config_manage_package_manager_versions=false`. Projects that use the published packages need only Node 22 or later. This repository is Ably's fork of Laravel Echo: the `2.x` branch holds `@ably/laravel-echo` 2.x and its React, Vue and Svelte packages, synced with upstream `laravel/echo` 2.x.
+## Prerequisites
+
+- Node 22.18 or later in the 22 line, Node 24.11 or later in the 24 line (see `.nvmrc`), or Node 26 or later (the Vite+ range `^22.18.0 || ^24.11.0 || >=26.0.0`, also in the root `engines`). Projects that use the published packages need only Node 22 or later.
+- pnpm 12.3.4, which the root `packageManager` field pins (`pnpm -v` shows your version). Get it through corepack 0.34.5 or later, because older corepack releases, such as the 0.34.0 bundled with Node 22.19, cannot start pnpm 11 or later: run `npm i -g corepack@latest`, then `corepack enable`. Or install it directly with `npm i -g pnpm@12.3.4`. Do not work around a version mismatch with `npm_config_manage_package_manager_versions=false`.
+
+This repository is Ably's fork of Laravel Echo: the `2.x` branch holds `@ably/laravel-echo` 2.x and its React, Vue and Svelte packages, synced with upstream `laravel/echo` 2.x.
 
 ## Repository Overview
 
@@ -51,7 +54,7 @@ Then, start the development environment:
 pnpm dev
 ```
 
-This builds the core library and of the package variants, and starts a file watcher that will automatically rebuild each package when changes are made.
+This builds the core library and the package variants, and starts a file watcher that will automatically rebuild each package when changes are made.
 
 If you prefer, you can also start individual watchers from each package directory. For example:
 
@@ -114,7 +117,7 @@ Never rely on `prepublish*` or `postpublish` scripts: setups with `ignore-script
 
 ## Upstream re-syncs and fork deltas (this fork)
 
-- The fork follows upstream `laravel/echo` 2.x. Upstream changes come in through a merge of upstream's `2.x` into this repository's `2.x` (never a rebase or a copy), reviewed as a pull request. The 1.x line (`master`) gets no upstream merges.
+- The fork follows upstream `laravel/echo` 2.x. Upstream changes come in through a merge of upstream's `2.x` into this repository's `2.x` (never a rebase or a copy), reviewed as a pull request. The 1.x line (the `1.x` branch) gets no upstream merges.
 - A fork delta is any place where this fork deliberately differs from upstream, such as the native `ably` connector, the optional `broadcaster`, `Echo.onConnectionChange()` or the `.cjs` builds. The maintainers keep a registry of them, so that each re-sync keeps them. If your change adds or changes a fork delta, say so in your pull request.
 - To keep re-syncs small: change upstream files only where you have to, and mark fork-specific code in them with a `fork` comment, as the existing code does. Put Ably-specific code and tests in separate files (for example `src/connector/ably-connector.ts`, `src/channel/ably/` and `tests/ably/`), and leave upstream's tests unchanged.
 

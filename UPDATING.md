@@ -1,5 +1,9 @@
 # Upgrade / Migration Guide
 
+Contents: [Migrating from Pusher or Reverb](#migrating-from-pusher-or-reverb), [1.x → 2.0.0](#1x--200) and [1.0.x → 1.1](#10x--110).
+
+Related: [README.md](README.md), [CHANGELOG-ABLY.md](CHANGELOG-ABLY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Migrating from Pusher or Reverb
 
 This section covers the browser side of an app that uses Laravel Echo with Pusher or Reverb and moves to Ably. For the overview and the server side, see [Migrating from pusher/pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters) in the laravel-broadcaster README and [Migrating from Laravel's built-in `ably` driver, Pusher or Reverb](https://github.com/ably/laravel-broadcaster/blob/main/UPDATING.md#laravel-built-in-ably-driver) in its UPDATING.md.
