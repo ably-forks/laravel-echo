@@ -242,8 +242,10 @@ export class AblyChannel extends Channel {
 
     _alertErrorListeners = (err: any) => {
         if (!err) return;
-        if (consumeSwitchError(this.ably, this.name, err)) return; // expected 40102 of an Echo-initiated identity switch
+        // also for a swallowed error: several implicit attaches (subscribe(), here(), ...) of one channel reject with the
+        // same error object, and _alertSubscribeError reports an error equal to this one only once
         this.lastAlertedError = err;
+        if (consumeSwitchError(this.ably, this.name, err)) return; // expected 40102 of an Echo-initiated identity switch
         this.errorListeners.forEach((listener) => safeInvoke(listener, err));
     };
 
