@@ -26,44 +26,6 @@ configureEcho({});
 
 Without a `broadcaster`, the package uses `@ably/laravel-echo`'s native Ably connector, which gets its tokens from `/broadcasting/auth`. You can pass any [`@ably/laravel-echo` option](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#echo-options-in-200), such as `authEndpoint` or an Ably client option. `configureEcho({ broadcaster: "ably" })` works the same.
 
-For the other broadcasters, the package will fill in appropriate defaults for the rest of the config [based on the Echo documentation](https://laravel.com/docs/broadcasting#client-side-installation). You can always override these values by simply passing in your own. Unlike upstream, this package does not include `pusher-js`: for `reverb` and `pusher`, install it and pass it as `Pusher` (or set `window.Pusher`):
-
-```ts
-import Pusher from "pusher-js";
-import { configureEcho } from "@ably/laravel-echo-vue";
-
-configureEcho({
-    broadcaster: "reverb",
-    Pusher,
-});
-```
-
-In the above example, the configuration would also fill in the following keys if they aren't present:
-
-```ts
-{
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: import.meta.env.VITE_REVERB_PORT,
-    wssPort: import.meta.env.VITE_REVERB_PORT,
-    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-    enabledTransports: ['ws', 'wss'],
-}
-```
-
-For `socket.io`, pass the `io` function of `socket.io-client` as `client`, or set `window.io`, as upstream.
-
-You may also pass a custom connector class instead of a built-in driver name. No defaults are merged in for custom connectors, so pass everything the connector needs:
-
-```ts
-import { configureEcho } from "@ably/laravel-echo-vue";
-import { WaveConnector } from "laravel-wave";
-
-configureEcho({
-    broadcaster: WaveConnector,
-});
-```
-
 ## Composables
 
 | Composable                                                                                     | Use it to                                                         |
@@ -81,7 +43,7 @@ configureEcho({
 
 ## Channel names on Ably
 
-The composables take the channel name your app uses, as with any broadcaster: `useEcho("orders.1", …)` listens on the private channel `orders.1`. The Ably connector names it `private:orders.1` on Ably (`public:` and `presence:` for the other visibilities); use that name in [Ably's dev console](https://ably.com/docs/tools). When a composable leaves a channel (`leaveChannel()`, or when the last component that uses it unmounts), it leaves only the channel of its own visibility; `leave()` also leaves the private and presence channels of that name.
+The composables take the channel name your app uses, as in upstream: `useEcho("orders.1", …)` listens on the private channel `orders.1`. The Ably connector names it `private:orders.1` on Ably (`public:` and `presence:` for the other visibilities); use that name in [Ably's dev console](https://ably.com/docs/tools). When a composable leaves a channel (`leaveChannel()`, or when the last component that uses it unmounts), it leaves only the channel of its own visibility; `leave()` also leaves the private and presence channels of that name.
 
 ## Connection Status
 

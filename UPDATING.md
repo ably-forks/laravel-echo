@@ -56,7 +56,7 @@ Most apps that use the `ably` broadcaster change only the install line. The Echo
 | 3 | TypeScript: `Echo` is generic, `Echo<T = "ably">`, with typed options per broadcaster; `Connector` is generic; channel callbacks are `CallableFunction` and channel methods return `this`; `socketId()` returns `string \| undefined`; `whisper(event, data)` takes an object (`Record<any, any>`). New exported types: `Broadcaster`, `BroadcastDriver`, `EchoOptions`, `AblyOptions`, `ConnectionStatus` and `ChannelVisibility`. | Fix the type errors your compiler reports, for example pass an object to `whisper()`. See [TypeScript](#typescript). |
 | 4 | Packaging: the package is `"type": "module"` with an `exports` map, so deep imports such as `@ably/laravel-echo/dist/...` no longer resolve. Types are at `dist/echo.d.ts`; `typings/` is no longer shipped. The CommonJS build is `dist/echo.common.cjs`, and `require("@ably/laravel-echo")` works. The IIFE build is `dist/echo.iife.js`, also exported as `@ably/laravel-echo/iife`. The React, Vue and Svelte packages follow the same pattern: Vue and Svelte use `dist/index.common.cjs`; React uses `dist/index.common.cjs` for `main`, `require` and the `react-native` condition. The build target is ES2022. | Import from the package root (or `@ably/laravel-echo/iife`). Use a bundler that understands ES2022 syntax, for example Vite, webpack 5 with a current Babel or SWC, or esbuild, and Node.js 22 or later to install and build. |
 | 5 | Node.js 22 or later is required to install and build, as in 1.1. Working on this repository needs Node.js 22.18, 24.11 or 26 or later, and pnpm 12 (see [CONTRIBUTING.md](CONTRIBUTING.md)). | Nothing, if you already use Node.js 22. |
-| 6 | `pusher-js` and `socket.io-client` are optional peer dependencies of `@ably/laravel-echo`, as upstream. The React, Vue and Svelte packages don't import or inject `Pusher` (upstream's do). | With `pusher` or `reverb`: install `pusher-js` and pass it as `Pusher` in the options, or set `window.Pusher`. With `socket.io`: pass the `io` function of `socket.io-client` as `client`, or set `window.io` (as upstream). See [Other broadcasters](#pusher-reverb-and-socketio). |
+| 6 | `@ably/laravel-echo` keeps upstream's other broadcasters in its code and does not include `pusher-js` or `socket.io-client`; the React, Vue and Svelte packages do not import and pass `Pusher` for you. | See [Pusher, Reverb and Socket.IO](#pusher-reverb-and-socketio). |
 | 7 | `broadcaster` is optional and defaults to `"ably"` (specific to this fork; upstream requires it). `encryptedPrivate()` throws for broadcasters that don't support encrypted channels; with `ably` it throws `Encrypted private channels are not supported with the Ably broadcaster`, as in 1.x. | Nothing: 1.x configs with `broadcaster: "ably"` keep working, and you may drop the option. |
 | 8 | Custom connector classes must implement `connectionStatus()` and `onConnectionChange()`, as upstream's `Connector` requires. | Add both methods to your connector. |
 | 9 | `ably` means the native Ably connector. In upstream `laravel-echo`, `ably` is a Pusher-protocol connection to Ably's Pusher adapter. | If you used upstream's `ably`, stay on upstream `laravel-echo` with `broadcaster: "pusher"` and `wsHost: "realtime-pusher.ably.io"`. |
@@ -110,20 +110,7 @@ During a login or user switch without a page reload, Ably's own logger prints a 
 
 ### Pusher, Reverb and Socket.IO
 
-`@ably/laravel-echo` keeps upstream's `reverb`, `pusher`, `socket.io`, `mercure` and `null` broadcasters, unchanged, and does not include their client libraries:
-
-- **Pusher and Reverb:** install `pusher-js` and pass it as `Pusher`, or set `window.Pusher`. In the React, Vue and Svelte packages this differs from upstream, whose `configureEcho()` imported `pusher-js` and passed it for you:
-
-    ```js
-    import Pusher from "pusher-js";
-    import { configureEcho } from "@ably/laravel-echo-react";
-
-    configureEcho({ broadcaster: "reverb", Pusher });
-    ```
-
-    Without it, the first `echo()` call after `configureEcho()`, which every hook makes, throws an error that names both ways.
-
-- **Socket.IO:** pass the `io` function of `socket.io-client` as `client`, or set `window.io`, in the core and in the framework packages alike. This is the same as upstream; without it Echo throws `Socket.io client not found`.
+`@ably/laravel-echo` keeps upstream's other broadcasters in its code and does not include their client libraries (`pusher-js`, `socket.io-client`). The React, Vue and Svelte packages do not import and pass `Pusher` for you, unlike upstream's. These broadcasters are not documented here; see upstream `laravel/echo`.
 
 ### `broadcaster` is optional
 

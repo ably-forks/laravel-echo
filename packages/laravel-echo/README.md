@@ -6,6 +6,8 @@ This package is Ably's fork of [Laravel Echo](https://github.com/laravel/echo). 
 
 For React, Vue and Svelte, use [`@ably/laravel-echo-react`](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/react/README.md), [`@ably/laravel-echo-vue`](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/vue/README.md) or [`@ably/laravel-echo-svelte`](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/svelte/README.md) together with this package.
 
+Echo keeps upstream's other broadcasters in its code for upstream compatibility, but this README does not document them. To use Pusher, Reverb or Socket.IO, use upstream [`laravel/echo`](https://github.com/laravel/echo) and the [Laravel broadcasting documentation](https://laravel.com/docs/broadcasting#client-side-installation).
+
 > **Upgrading from 1.x?** See [UPDATING.md](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#1x--200).
 
 ## Requirements
@@ -112,7 +114,7 @@ const unsubscribe = window.Echo.onConnectionChange((status) => {
 unsubscribe();
 ```
 
-`window.Echo.onConnectionChange()` is specific to this fork and is the recommended API. It works with every broadcaster and survives `window.Echo.connect()`: the callbacks move to the new connection and get its status once. Upstream's `window.Echo.connector.onConnectionChange()` also works, but stops at `window.Echo.connect()`, which replaces the connector.
+`window.Echo.onConnectionChange()` is specific to this fork and is the recommended API. It survives `window.Echo.connect()`: the callbacks move to the new connection and get its status once. Upstream's `window.Echo.connector.onConnectionChange()` also works, but stops at `window.Echo.connect()`, which replaces the connector.
 
 For the raw Ably state, use the Ably client:
 
@@ -198,7 +200,7 @@ console.log(presenceChannel.name); // presence:channel3
 - Use these names to [watch the channels in Ably's dev console](https://ably.com/docs/tools).
 - Use them to leave a channel: `window.Echo.leaveChannel(privateChannel.name)`. A Pusher-style or bare name such as `leaveChannel("private-channel2")` or `leaveChannel("channel2")` throws `Error leaving private-channel2, name should be prefixed with either "public:", "private:" or "presence:"`. Pass the full name, use `window.Echo.leave("channel2")`, or pass the visibility as below.
 - Or pass the visibility instead (specific to this fork): `window.Echo.leaveChannel("channel2", "private")`.
-- To get the connector's full channel name for a name and a visibility (specific to this fork), use `window.Echo.connectorChannelName("channel2", "private")`. It returns `private:channel2` with the Ably connector, and `private-channel2` with the other connectors (a public channel keeps its bare name there).
+- To get the connector's full channel name for a name and a visibility (specific to this fork), use `window.Echo.connectorChannelName("channel2", "private")`. It returns `private:channel2` with the Ably connector.
 
 The names in `routes/channels.php` do not change; only the names on the wire do. Mobile apps, webhooks and other clients that read the same channels must use `private:channel2`, not `private-channel2`. The laravel-broadcaster README has more on [migrating from Pusher-compatible broadcasters](https://github.com/ably/laravel-broadcaster#migrating-from-pusherpusher-compatible-broadcasters).
 
@@ -234,13 +236,6 @@ Without a bundler, load the IIFE build. It includes `@ably/pubsub-device`, so no
 ```
 
 The global `Echo` is the Echo class, as in 1.x. Upstream's form `new Echo.default({})` also works, and `Echo.Channel`, `Echo.Connector` and `Echo.EventFormatter` are there too. The file is also exported as `@ably/laravel-echo/iife`.
-
-## Other broadcasters
-
-This package keeps upstream's `reverb`, `pusher`, `socket.io`, `mercure` and `null` broadcasters, unchanged. As upstream, it does not include their client libraries:
-
-- **Pusher and Reverb:** install `pusher-js` and pass it as `Pusher` in the options, or set `window.Pusher`.
-- **Socket.IO:** install `socket.io-client` and pass its `io` function as `client` in the options, or set `window.io`.
 
 ## Upstream's `ably` broadcaster
 
