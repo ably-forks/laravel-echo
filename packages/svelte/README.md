@@ -39,7 +39,7 @@ Without a `broadcaster`, the package uses `@ably/laravel-echo`'s native Ably con
 | `useConnectionStatus()`                                                                        | Get a function that returns the connection status, updated on every change.        |
 | `useSocketId()`                                                                                | Get a function that returns the socket ID, `undefined` until the connection is up. |
 
-`echo()` returns the Echo instance and `echoIsConfigured()` tells whether `configureEcho()` was called. The channel name, the events and the other inputs may also be functions, for reactive inputs (see [Reactive inputs](#useecho) below).
+`echo()` returns the Echo instance and `echoIsConfigured()` tells whether `configureEcho()` was called. The channel name, the events and the other inputs may also be functions, for reactive inputs (see [Reactive inputs](#reactive-inputs) below).
 
 ## Channel names on Ably
 
@@ -92,6 +92,8 @@ With Ably, the status comes from Ably's connection state, mapped as in [`@ably/l
 
 `useConnectionStatus` and `useSocketId` subscribe through `echo().onConnectionChange()`, so they keep working after `echo().connect()`. As upstream, they stay on the Echo instance they started with if you call `configureEcho()` again.
 
+Demo: [connection bar](https://github.com/ably-labs/laravel-broadcast-app/blob/main/apps/svelte/resources/js/components/chat/ConnectionBar.svelte). `useConnectionStatus` and `useSocketId` call `echo()` when the rune runs, so they need the browser: under server-side rendering, render the component inside `WhenMounted` (see [Server-side rendering](#server-side-rendering)).
+
 **Logout.** Like upstream, there is nothing to call: log out by navigating to a page that doesn't mount the channel runes, as the Laravel starter kits do (they redirect to `/`). The runes leave their channels when their component is destroyed, and a full page load then starts fresh as the new identity (without a reload, a channel the old token already covers can attach under the old identity until the token renews). Don't call `echo().leaveAllChannels()`, `echo().disconnect()` or `echo().connect()` while components that use the runes are mounted: the runes keep their channels bound to the old connection, so navigate away first (or do a full page load), or call `echo().connect()` only when none is mounted. See [Logout without a page reload](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#logout-without-a-page-reload).
 
 ### `useSocketId`
@@ -107,6 +109,22 @@ const socketId = useSocketId();
 
 <span>{socketId() ?? "not connected"}</span>
 ```
+
+### Socket ID with Inertia
+
+`broadcast(...)->toOthers()` excludes the sender only when the request carries the `X-Socket-Id` header. Echo adds it for a global `axios`, but not for Inertia requests. With Inertia 3.11 or later, register the socket ID once in the app entry (`resources/js/app.ts`), next to `configureEcho` and inside the `typeof window` guard (see [Server-side rendering](#server-side-rendering)). Every Inertia request then carries the header:
+
+```ts
+import { socketId } from "@inertiajs/svelte";
+import { configureEcho, echo } from "@ably/laravel-echo-svelte";
+
+if (typeof window !== "undefined") {
+    configureEcho({ broadcaster: "ably" });
+    socketId.resolveUsing(() => echo().socketId());
+}
+```
+
+Older Inertia sends no `X-Socket-Id`, so upgrade it. The event also needs `InteractsWithSockets`: see [Guest client IDs and the socket ID](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#guest-client-ids-and-the-socket-id). `useSocketId()` stays useful to disable a send button until a socket ID exists.
 
 ## `useEcho`
 
@@ -147,6 +165,8 @@ useEcho(
     },
 );
 ```
+
+<a id="reactive-inputs"></a>
 
 Reactive inputs:
 
@@ -207,6 +227,138 @@ useEchoModel("App.Models.User", userId, ["UserCreated", "UserUpdated"], (e) => {
     console.log(e.model);
 });
 ```
+
+## Examples with Ably
+
+The examples use the generic names of the Laravel documentation (`orders.{orderId}`, `chat.{roomId}`, `InvoicePaid`). The server side (events, `routes/channels.php` and notifications) is the same for every front end: see [Channels and events](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#channels-and-events). The [laravel-broadcast-app](https://github.com/ably-labs/laravel-broadcast-app) demo has a full working example of each one, with different names.
+
+### Private channel events
+
+`useEcho` listens on a private channel, so `routes/channels.php` must authorize the user (see [Public and private channels](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#public-and-private-channels)). Events that implement `ShouldBroadcast` are queued, so run `php artisan queue:work`, or implement `ShouldBroadcastNow`. `"OrderShipped"` matches `App\Events\OrderShipped`; if the event defines `broadcastAs()`, use a leading dot, as in `".order.shipped"`.
+
+```ts
+import { useEcho } from "@ably/laravel-echo-svelte";
+
+useEcho(`orders.${orderId}`, "OrderShipped", (e) => {
+    console.log(e.order);
+});
+
+// An event that defines broadcastAs(): note the leading dot
+useEcho(`orders.${orderId}`, ".order.shipped", (e) => {
+    console.log(e.order);
+});
+```
+
+Demo: [private room](https://github.com/ably-labs/laravel-broadcast-app/blob/main/apps/svelte/resources/js/components/chat/PrivateRoom.svelte).
+
+### Presence: who is online
+
+`usePresenceChannel` and `useEchoPresence` return the channel, not the members. Build the member list with `here()`, `joining()` and `leaving()` on the channel (see [Presence channels](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#presence-channels)). With Ably:
+
+- `here()` runs again after every change, so it alone gives the current list.
+- Members are per connection: a user with two tabs is present twice, so de-duplicate by `id`.
+- `joining()` also fires when a member updates their data, and `joining()` and `leaving()` also fire for your own other tabs and connections. Skip `member.id === user.id` if you don't want that. See [presence members](https://github.com/ably-forks/laravel-echo/blob/2.x/UPDATING.md#unchanged-from-11) in UPDATING.md.
+
+```svelte
+<script lang="ts">
+    import { usePresenceChannel } from "@ably/laravel-echo-svelte";
+
+    type Member = { id: number; name: string };
+
+    let { roomId }: { roomId: number } = $props();
+    let members = $state<Member[]>([]);
+
+    // The channel is ready at init, and its name is read once: wrap the
+    // component in {#key roomId} if roomId can change
+    const { channel } = usePresenceChannel<"ably">(`chat.${roomId}`);
+
+    channel().here((all: Member[], err: unknown) => {
+        if (!err) {
+            members = [...new Map(all.map((m) => [m.id, m])).values()];
+        }
+    });
+</script>
+
+<ul>
+    {#each members as m (m.id)}
+        <li>{m.name}</li>
+    {/each}
+</ul>
+```
+
+Demo: [online members](https://github.com/ably-labs/laravel-broadcast-app/blob/main/apps/svelte/resources/js/components/chat/PrivateRoom.svelte).
+
+### Whisper: typing indicator
+
+`listenForWhisper()` and `whisper()` send a message from one browser to the other clients on a private or presence channel, with no server code. Use the channel that `useChannel` returns. Whispers are Ably messages that the browser publishes, so the user's token needs the `publish` capability. [laravel-broadcaster](https://github.com/ably/laravel-broadcaster) grants full capability by default. If a channel callback in `routes/channels.php` narrows it with `ably-capability`, keep `publish`, and also `presence` on presence channels. Send at most one whisper a second. See [Whisper: client events](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#whisper-client-events).
+
+```svelte
+<script lang="ts">
+    import { onDestroy } from "svelte";
+    import { useChannel } from "@ably/laravel-echo-svelte";
+
+    type User = { id: number; name: string };
+
+    let { roomId, user }: { roomId: number; user: User } = $props();
+    let typing = $state<string | null>(null);
+    let timer: ReturnType<typeof setTimeout>;
+
+    const { channel } = useChannel<"ably">(`chat.${roomId}`);
+
+    channel().listenForWhisper("typing", (e: User) => {
+        if (e.id === user.id) return; // your own other tabs
+        typing = e.name;
+        clearTimeout(timer);
+        timer = setTimeout(() => (typing = null), 1500);
+    });
+
+    onDestroy(() => clearTimeout(timer));
+</script>
+
+<input oninput={() => channel().whisper("typing", user)} />
+{#if typing}<p>{typing} is typing…</p>{/if}
+```
+
+Demo: [typing indicator](https://github.com/ably-labs/laravel-broadcast-app/blob/main/apps/svelte/resources/js/components/chat/PrivateRoom.svelte).
+
+### Notifications
+
+`useEchoNotification` listens for Laravel notifications on the private channel `App.Models.User.{id}`. The payload is your `toBroadcast()` data plus `id` and `type`. Broadcast notifications are queued, so run a queue worker. See [Notifications](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#notifications) for the server side.
+
+```ts
+import { useEchoNotification } from "@ably/laravel-echo-svelte";
+
+useEchoNotification<{ invoice_id: number }>(
+    `App.Models.User.${userId}`,
+    (notification) => {
+        if (notification.type === "App\\Notifications\\InvoicePaid") {
+            showToast(`Invoice ${notification.invoice_id} was paid`);
+        }
+    },
+);
+```
+
+The callback can be a function, or an object `{ current }` whose `current` is read on each notification, so you can swap the function later.
+
+Demo: [invite listener](https://github.com/ably-labs/laravel-broadcast-app/blob/main/apps/svelte/resources/js/components/chat/InviteListener.svelte).
+
+### Model events
+
+`useEchoModel` takes the model name with its dots and the model ID, and listens on the private channel `App.Models.Post.<id>`. It adds the leading dot to each event name for you. Authorize the channel in `routes/channels.php`. See [Model broadcasting](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#model-broadcasting).
+
+```ts
+import { useEchoModel } from "@ably/laravel-echo-svelte";
+
+useEchoModel("App.Models.Post", postId, ["PostUpdated"], (e) => {
+    console.log(e.model);
+});
+```
+
+The demo apps have no model events.
+
+### Guests and troubleshooting
+
+[laravel-broadcaster](https://github.com/ably/laravel-broadcaster) 2.x gives a visitor who is not signed in a guest client ID. Guests can listen on public channels. Private and presence channels return 403 until the user signs in (see [Guest client IDs and the socket ID](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#guest-client-ids-and-the-socket-id)). For a 403, a Pusher-protocol response or error 40169 or 40102, see [Troubleshooting](https://github.com/ably-forks/laravel-echo/blob/2.x/packages/laravel-echo/README.md#troubleshooting).
 
 ## Script tag (IIFE)
 
