@@ -1,12 +1,10 @@
 # Security Policy
 
-This repository is Ably's fork of Laravel Echo: `@ably/laravel-echo` and its React, Vue and Svelte packages. Please don't report a security vulnerability in a public GitHub issue, discussion or pull request.
+This policy covers `@ably/laravel-echo` and its React, Vue and Svelte packages (Ably's fork of Laravel Echo). Do not report a vulnerability in a public GitHub issue, discussion or pull request.
 
 ## Reporting a vulnerability
 
-[provisional: user to confirm the security contact]
-
-Email [disclosure@ably.com](mailto:disclosure@ably.com), as described in Ably's [vulnerability disclosure policy](https://ably.com/disclosure). Please include:
+Report it through Ably's [vulnerability disclosure programme](https://ably.com/disclosure), or email [disclosure@ably.com](mailto:disclosure@ably.com). Please include:
 
 - the affected package and version;
 - a description of the vulnerability and its impact;
