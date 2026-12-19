@@ -131,7 +131,7 @@ Don't use Ably's own auth options (`authUrl`, `authCallback`, `key`, …): Echo 
 
 ### Authorization endpoint
 
-Echo asks your Laravel server for a short-lived Ably token at `/broadcasting/auth` (the "token request"). To use another URL, set `authEndpoint`; see [customizing the authorization endpoint](https://laravel.com/docs/broadcasting#customizing-the-authorization-endpoint):
+Echo asks your Laravel server for a short-lived Ably token at `/broadcasting/auth` (the "token request"). To use another URL, set `authEndpoint` (Laravel's [Authorizing Channels](https://laravel.com/docs/broadcasting#authorizing-channels) covers the `/broadcasting/auth` route):
 
 ```js
 window.Echo = new Echo({
